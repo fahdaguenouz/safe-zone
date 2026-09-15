@@ -1,89 +1,78 @@
-## SafeZone
+## MR-Jenk
 
 ### Overview
 
-In this project, you will improve the **code quality** and **security** of your e-commerce microservices platform by integrating **SonarQube** into your development workflow.  
-The goal is to automate code analysis, detect potential vulnerabilities, and ensure continuous monitoring of your codebase to maintain clean, secure, and maintainable code.
+In this project, you will set up a **Continuous Integration (CI)** and **Continuous Deployment (CD)** pipeline using **Jenkins** for your **e-commerce microservices platform**.  
+This pipeline will automatically **build**, **test**, and **deploy** your application, ensuring consistent and reliable delivery.
 
 ### Role Play
 
-You are a **DevOps and quality assurance engineer** responsible for implementing continuous code quality checks across all microservices.  
-Your mission is to configure **SonarQube**, connect it to your GitHub repository, and integrate it with your CI/CD pipeline to automatically detect and prevent poor-quality or insecure code from being merged.
+You are a **DevOps engineer** responsible for automating the development workflow of your e-commerce platform.  
+Your mission is to build a robust Jenkins pipeline that fetches the latest code, runs automated tests, deploys the project, and notifies the team of build statuses.
 
 ### Learning Objectives
 
-- Set up **SonarQube** using Docker
-- Configure SonarQube for **multi-service projects**
-- Integrate **SonarQube with GitHub** and CI/CD pipelines
-- Automate **static code analysis** during builds
-- Enforce **quality gates** to prevent merging insecure or low-quality code
-- Establish a **review and approval process** for code improvements
-- Promote continuous **monitoring and feedback** of code quality metrics
+- Set up and configure **Jenkins**
+- Implement **CI/CD pipelines** using Jenkins Jobs
+- Integrate **automated testing** for backend and frontend
+- Automate **build, test, and deployment** stages
+- Implement **notifications** and basic **rollback strategies**
+- Apply **best practices** in automation and deployment
 
 ### Instructions
 
-#### 1. SonarQube Setup with Docker
+#### 1. Setting Up Jenkins
 
-- Pull the official **SonarQube Docker image** from Docker Hub and run it locally.
-- Ensure the service is accessible through your browser on the configured port.
-- 💡 _Hint_: Use the official SonarQube documentation for Docker setup.
+- Download, install, and configure **Jenkins**.
+  - 💡 _Hint_: Use Jenkins official documentation or Docker to set up Jenkins.
+- Set up build agents if necessary.
 
-#### 2. SonarQube Configuration
+#### 2. Create a CI/CD Pipeline for Your E-commerce Platform
 
-- Access the **SonarQube dashboard** from your local environment.
-- Configure a new project for your **e-commerce microservices** codebase.
-- Set up appropriate project keys, tokens, and quality profiles.
+- Create a Jenkins job that fetches the source code from your Git repository (e.g., GitHub).
+- Set up build triggers to initiate a build automatically whenever there’s a new commit.
 
-#### 3. GitHub Integration
+#### 3. Automated Testing
 
-- Integrate **SonarQube** with your GitHub repository.
-- Configure **webhooks or GitHub Actions** to trigger code analysis on every push.
-- Ensure all branches and pull requests are scanned for quality and security issues.
+- Integrate automated testing into your pipeline.
+  - 💡 _Hint_: Use **JUnit** for backend testing and **Jasmine/Karma** for Angular frontend testing.
+- Ensure the pipeline fails when a test fails.
 
-#### 4. Code Analysis
+#### 4. Deployment
 
-- Automate **static code analysis** through your **CI/CD pipeline**.
-- Configure your pipeline to **fail automatically** if SonarQube detects:
-  - Major vulnerabilities
-  - Code smells
-  - Failing quality gates or coverage thresholds
+- Automatically deploy your application to a server or platform of your choice after successful builds.
+  - Examples: AWS, Heroku, or a local server.
+- Implement a **rollback strategy** in case a deployment fails.
 
-#### 5. Continuous Monitoring
+#### 5. Notifications
 
-- Schedule **regular SonarQube scans** to continuously monitor code health.
-- Review SonarQube dashboards for key metrics such as coverage, duplication, maintainability, and security hotspots.
-
-#### 6. Review and Approval Process
-
-- Establish a **mandatory code review** process before merging pull requests.
-- Require all identified issues to be resolved or justified before approval.
-- Track quality improvements over time through SonarQube reports.
+- Set up **email** or **Slack notifications** to inform team members of build status (success or failure).
 
 ### Constraints
 
-- Use **SonarQube via Docker** for setup and execution
-- Integrate SonarQube with **GitHub** for automatic scanning
-- Link SonarQube with your **CI/CD pipeline** for build-time analysis
-- The pipeline must **fail** if quality gates are not met
-- Maintain a visible dashboard of key quality metrics
+- The pipeline must automate the entire process from **build → test → deploy**.
+- Failures in any stage should stop the pipeline.
+- Notifications must clearly indicate build and deployment results.
+- The system should support rollback in case of deployment errors.
 
 ### Evaluation
 
-Your project will be assessed based on:
+Your CI/CD setup will be assessed on:
 
-- 🧱 **Setup & Configuration**: Correct installation and Docker-based deployment of SonarQube
-- 🔗 **Integration**: Proper linking of SonarQube with GitHub and the CI/CD pipeline
-- 🔍 **Code Analysis**: Accurate detection and reporting of code issues and vulnerabilities
-- ⚙️ **Automation**: Automatic scans triggered on every push or pull request
-- 👥 **Process**: Clear code review and approval workflow integrated with quality gates
+- ⚙️ **Automation**: Proper and automatic code fetching and build triggering
+- 🧪 **Testing Integration**: Correct handling of automated tests and failures
+- 🚀 **Deployment**: Reliable and repeatable deployment process
+- 🔔 **Notifications**: Accurate and timely build and deployment updates
+- 🧩 **Pipeline Quality**: Clear structure, proper stage configuration, and maintainability
+- (⭐ Bonus) Effective use of parameterized and distributed builds
 
 ### Bonus Features (Optional but Recommended)
 
-- **Notifications**: Set up email or Slack alerts for code analysis results
-- **IDE Integration**: Connect SonarLint (or similar tools) to IDEs for real-time feedback
+- **Parameterized Builds**: Allow customization of parameters (e.g., environment selection) for each build run
+- **Distributed Builds**: Use multiple build agents for parallel or multi-environment builds
 
 ### Resources
 
-- [SonarQube Official Documentation](https://docs.sonarqube.org/latest/)
-- [GitHub Actions Documentation](https://docs.github.com/en/actions)
-- [SonarQube Docker Image – Docker Hub](https://hub.docker.com/_/sonarqube)
+- [Jenkins Official Documentation](https://www.jenkins.io/doc/)
+- [JUnit Documentation](https://junit.org/junit5/docs/current/user-guide/)
+- [Jasmine/Karma Testing for Angular](https://angular.io/guide/testing)
