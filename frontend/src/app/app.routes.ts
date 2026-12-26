@@ -21,11 +21,9 @@ export const routes: Routes = [
     canActivate: [NoAuthGuard],
   },
 
-  // Example of a protected route we will build soon
   {
     path: 'products',
-    component: ProductListComponent, // Placeholder for now
-    canActivate: [AuthGuard],
+    component: ProductListComponent,
   },
   { path: 'profile', component: ProfileComponent, canActivate: [AuthGuard] },
   {
@@ -48,6 +46,6 @@ export const routes: Routes = [
     data: { expectedRole: 'SELLER' },
   },
   { path: 'products/:id', component: ProductDetailComponent },
-  { path: '', redirectTo: '/login', pathMatch: 'full' },
+  { path: '', redirectTo: '/products', pathMatch: 'full' },
   { path: '**', redirectTo: '/login' },
 ];
