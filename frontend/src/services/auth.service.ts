@@ -38,8 +38,8 @@ export class AuthService {
     });
   }
 
-  register(user: any): Observable<any> {
-    return this.http.post(AUTH_API + 'register', {
+  register(user: any): Observable<AuthResponse> {
+    return this.http.post<AuthResponse>(AUTH_API + 'register', {
       firstName: user.firstName,
       lastName: user.lastName,
       username: user.username,

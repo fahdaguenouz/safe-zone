@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { AuthService } from '../../../services/auth.service';
 import { UserRole } from '../../../models/user.model';
 import { ToasterService } from '../../../shared/components/Toaster/toast';
+import { TokenStorageService } from '../../../services/token-storage.service';
 
 @Component({
   selector: 'app-register',
@@ -22,8 +23,9 @@ export class RegisterComponent implements OnInit {
     private fb: FormBuilder,
     private authService: AuthService,
     private router: Router,
-    private toast: ToasterService
-  ) {}
+    private toast: ToasterService,
+    private tokenStorage: TokenStorageService,
+  ) { }
 
   ngOnInit(): void {
     this.registerForm = this.fb.group({
@@ -79,15 +81,22 @@ export class RegisterComponent implements OnInit {
     this.isLoading = true;
     if (this.registerForm.valid) {
       this.authService.register(this.registerForm.value).subscribe({
-        next: () => {
-          this.toast.showSuccess('Registration successful! Welcome to Buy 01');
-          this.router.navigate(['/login']);
+        next: (data) => {
+          this.tokenStorage.saveToken(data.token);
+          const decodedUser = this.tokenStorage.getUser();
+          if (decodedUser) {
+            this.authService.setLoggedInUser(decodedUser);
+            this.toast.showSuccess('Registration successful! Welcome to Buy 01');
+            this.router.navigate(['/']);
+          }
+
+
         },
         error: (err) => {
           console.log(this.registerForm.value);
-          
+
           console.log(err);
-          
+
           this.isLoading = false;
           const errorMsg = err.error?.message || 'Registration failed. Please try again.';
           this.errorMessage = errorMsg;

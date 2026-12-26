@@ -46,8 +46,11 @@ public class AuthService {
 
         userRepository.save(user);
 
-        // Return WITHOUT token
-        return buildAuthResponse(user, null);
+        Map<String, Object> extraClaims = new HashMap<>();
+        extraClaims.put("userId", user.getId());
+        extraClaims.put("role", user.getRole().name());
+        String jwtToken = jwtService.generateToken(extraClaims, user);
+        return buildAuthResponse(user, jwtToken);
     }
 
     public AuthResponse login(LoginRequest request) {
