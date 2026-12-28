@@ -3,6 +3,7 @@ package com.buy01.media_service.controllers;
 import lombok.RequiredArgsConstructor;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -20,6 +21,7 @@ public class MediaController {
     private final CloudinaryStorageService storageService;
 
     @PostMapping("/upload")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<List<Map<String, String>>> uploadFiles(
             @RequestParam("file") List<MultipartFile> files) {
 
