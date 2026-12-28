@@ -1,5 +1,6 @@
 package com.buy01.user_service.controller;
 
+import com.buy01.user_service.dto.PublicUserResponse;
 import com.buy01.user_service.dto.UpdateProfileRequest;
 import com.buy01.user_service.dto.UserProfileResponse;
 import com.buy01.user_service.models.User;
@@ -61,5 +62,13 @@ public class UserController {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
         return ResponseEntity.ok(mapToResponse(user));
+    }
+
+    @GetMapping("/{userId}/public")
+    public ResponseEntity<PublicUserResponse> getPublicProfile(@PathVariable String userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
+        return ResponseEntity.ok(
+                new PublicUserResponse(user.getId(), user.getUsername(), user.getAvatarMediaId()));
     }
 }

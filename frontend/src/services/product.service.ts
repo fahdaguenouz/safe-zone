@@ -49,4 +49,8 @@ export class ProductService {
       `${environment.gatewayUrl}/users/${userId}`
     );
   }
+
+  getSeller(userId: string): Observable<any> {
+    return this.http.get<any>(`${environment.gatewayUrl}/users/${userId}/public`);
+  }
 }

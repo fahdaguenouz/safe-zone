@@ -37,9 +37,13 @@ export class ProductDetailComponent implements OnInit {
   }
 
   fetchSellerInfo(sellerId: string) {
-    this.productService.getUserById(sellerId).subscribe({
+    this.productService.getSeller(sellerId).subscribe({
       next: (user) => (this.seller = user),
-      error: () => console.error('Could not fetch seller info'),
+      error: (err) => {
+        if (err.status !== 401) {
+          console.error('Could not fetch seller info');
+        }
+      },
     });
   }
 

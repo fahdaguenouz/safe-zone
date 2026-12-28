@@ -1,8 +1,9 @@
 package com.buy01.api_gateway.filter;
 
-
+import org.springframework.http.HttpMethod;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.stereotype.Component;
+import org.springframework.util.AntPathMatcher;
 
 import java.util.List;
 import java.util.function.Predicate;
@@ -10,18 +11,29 @@ import java.util.function.Predicate;
 @Component
 public class RouteValidator {
 
-    // Define public endpoints that bypass JWT validation
-   public static final List<String> openApiEndpoints = List.of(
-            "/auth/register",
-            "/auth/login",
-            "/eureka",
-            "/v3/api-docs",      // <-- ADD THIS
-            "/swagger-ui",       // <-- ADD THIS
-            "/swagger-ui.html"   // <-- ADD THIS
-    );
+    private static final AntPathMatcher MATCHER = new AntPathMatcher();
 
-    public Predicate<ServerHttpRequest> isSecured =
-            request -> openApiEndpoints
-                    .stream()
-                    .noneMatch(uri -> request.getURI().getPath().contains(uri));
+    private static final List<String> PUBLIC_POST = List.of("/auth/register", "/auth/login");
+    private static final List<String> PUBLIC_GET = List.of(
+            "/products", "/products/*",
+            "/categories",
+            "/api/media/*",
+            "/users/*/public");
+
+    private static final String MY_PRODUCTS = "/products/me";
+
+    public Predicate<ServerHttpRequest> isSecured = request -> !isPublic(request);
+
+    private static boolean isPublic(ServerHttpRequest request) {
+        String path = request.getURI().getPath();
+        if (path.contains("/v3/api-docs") || path.contains("/swagger-ui")) {
+            return true;
+        }
+        if (HttpMethod.POST.equals(request.getMethod())) {
+            return PUBLIC_POST.contains(path);
+        }
+        return HttpMethod.GET.equals(request.getMethod())
+                && !MY_PRODUCTS.equals(path)
+                && PUBLIC_GET.stream().anyMatch(pattern -> MATCHER.match(pattern, path));
+    }
 }
