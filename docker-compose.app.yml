@@ -1,0 +1,224 @@
+# Only Nginx (443) has an open port. It sends every request to the API Gateway.
+# The other containers talk to each other inside buy01-network.
+# To open the development ports, add docker-compose.dev.yml (see README).
+services:
+  # ==========================================
+  # MongoDB - Primary Database
+  # ==========================================
+  mongodb:
+    image: mongo:6.0
+    container_name: buy01-mongodb
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${DB_USER}
+      MONGO_INITDB_ROOT_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - buy01-network
+
+  # ==========================================
+  # Zookeeper - Required for Kafka
+  # ==========================================
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.0
+    container_name: buy01-zookeeper
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/2181"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - buy01-network
+
+  # ==========================================
+  # Kafka - Event-Driven Message Broker
+  # ==========================================
+  kafka:
+    image: confluentinc/cp-kafka:7.5.0
+    container_name: buy01-kafka
+    healthcheck:
+      test: ["CMD", "bash", "-c", "</dev/tcp/localhost/9092"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      zookeeper:
+        condition: service_healthy
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+    networks:
+      - buy01-network
+
+  product-service:
+    build:
+      context: ./backend/product-service
+      dockerfile: ../Dockerfile
+      additional_contexts:
+        jwt-common: ./backend/jwt-common
+    container_name: buy01-product-service
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8088/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+    environment:
+      SPRING_DATA_MONGODB_HOST: mongodb
+      SPRING_DATA_MONGODB_DATABASE: product_db
+      SPRING_DATA_MONGODB_AUTHENTICATIONDATABASE: admin
+      SPRING_DATA_MONGODB_USERNAME: ${DB_USER}
+      SPRING_DATA_MONGODB_PASSWORD: ${DB_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+    networks:
+      - buy01-network
+  user-service:
+    build:
+      context: ./backend/user-service
+      dockerfile: ../Dockerfile
+      additional_contexts:
+        jwt-common: ./backend/jwt-common
+    container_name: buy01-user-service
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8081/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+    environment:
+      SPRING_DATA_MONGODB_HOST: mongodb
+      SPRING_DATA_MONGODB_DATABASE: user_db
+      SPRING_DATA_MONGODB_AUTHENTICATIONDATABASE: admin
+      SPRING_DATA_MONGODB_USERNAME: ${DB_USER}
+      SPRING_DATA_MONGODB_PASSWORD: ${DB_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
+      JWT_PRIVATE_KEY: ${JWT_PRIVATE_KEY}
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+    networks:
+      - buy01-network
+  media-service:
+    build:
+      context: ./backend/media-service
+      dockerfile: ../Dockerfile
+      additional_contexts:
+        jwt-common: ./backend/jwt-common
+    container_name: buy01-media-service
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8083/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+    environment:
+      SPRING_DATA_MONGODB_HOST: mongodb
+      SPRING_DATA_MONGODB_DATABASE: media_db
+      MEDIA_PENDING_TTL: ${MEDIA_PENDING_TTL:-24h}
+      SPRING_DATA_MONGODB_AUTHENTICATIONDATABASE: admin
+      SPRING_DATA_MONGODB_USERNAME: ${DB_USER}
+      SPRING_DATA_MONGODB_PASSWORD: ${DB_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET}
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      discovery-service:
+        condition: service_healthy
+    networks:
+      - buy01-network
+  discovery-service:
+    build: ./backend/discovery-server
+    container_name: buy01-discovery-service
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8761/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
+    networks:
+      - buy01-network
+  api-gateway:
+    build:
+      context: ./backend/api-gateway
+      dockerfile: ../Dockerfile
+      additional_contexts:
+        jwt-common: ./backend/jwt-common
+    container_name: buy01-api-gateway-service
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    restart: unless-stopped
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
+      JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
+    depends_on:
+      discovery-service:
+        condition: service_healthy
+    networks:
+      - buy01-network
+  nginx:
+    build:
+      context: .
+      dockerfile: Dockerfile.nginx
+    container_name: buy01-nginx
+    restart: unless-stopped
+    ports:
+      - "443:443"
+    depends_on:
+      - api-gateway
+    networks:
+      - buy01-network
+
+# Define persistent storage and networking
+volumes:
+  mongo-data:
+
+networks:
+  buy01-network:
+    driver: bridge
