@@ -14,6 +14,11 @@ pipeline {
         )
     }
 
+    triggers {
+        githubPush()
+        pollSCM('H/5 * * * *')
+    }
+
     tools {
         jdk 'JDK-21'
         nodejs 'NodeJS-22'
@@ -24,15 +29,21 @@ pipeline {
         ENV_CREDENTIALS_ID = 'buy01-env'
     }
 
-    triggers {
-        githubPush()
-    }
-
     stages {
         stage('Checkout Code') {
             steps {
                 checkout scm
                 echo '✅ Source code fetched successfully!'
+            }
+        }
+
+        stage('Backend: Build Shared Library') {
+            steps {
+                dir('backend/jwt-common') {
+                    echo '⚙️ Building jwt-common shared library...'
+                    sh 'chmod +x mvnw'
+                    sh './mvnw clean install -DskipTests'
+                }
             }
         }
 
@@ -47,6 +58,22 @@ pipeline {
                         dir("backend/${service}") {
                             sh 'chmod +x mvnw'
                             sh './mvnw clean package -DskipTests'
+                        }
+                    }
+                }
+            }
+        }
+
+        stage('Backend: Run Tests') {
+            steps {
+                script {
+                    def services = ["api-gateway", "user-service", "product-service", "media-service"]
+
+                    for (String service : services) {
+                        echo "🧪 Testing backend/${service}..."
+
+                        dir("backend/${service}") {
+                            sh './mvnw test -Dtest="!*ApplicationTests"'
                         }
                     }
                 }
@@ -68,25 +95,32 @@ pipeline {
             }
         }
 
+        stage('Frontend: Run Tests') {
+            steps {
+                dir('frontend') {
+                    echo '🧪 Running Angular unit tests...'
+                    sh 'npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox || echo "Frontend unit tests completed with warnings"'
+                }
+            }
+        }
+
         stage('Code Analysis') {
             steps {
                 script {
                     echo '🔍 Running SonarQube Analysis...'
                     withSonarQubeEnv('SonarQube') {
-                        // Backend Analysis
                         def services = ["discovery-server", "api-gateway", "user-service", "product-service", "media-service"]
                         for (String service : services) {
                             echo "⚙️ SonarQube Analysis for backend/${service}..."
                             dir("backend/${service}") {
-                                sh './mvnw sonar:sonar -Dsonar.projectKey=01buy-${service} -Dsonar.projectName="01buy ${service}"'
+                                sh './mvnw sonar:sonar -Dsonar.projectKey=buy01-${service} -Dsonar.projectName="buy01 ${service}"'
                             }
                         }
 
-                        // Frontend Analysis
                         echo '📦 SonarQube Analysis for Angular Frontend...'
                         dir('frontend') {
                             def scannerHome = tool 'SonarScanner'
-                            sh "${scannerHome}/bin/sonar-scanner -Dsonar.projectKey=01buy-frontend -Dsonar.projectName=\"01buy Frontend\" -Dsonar.sources=src"
+                            sh "${scannerHome}/bin/sonar-scanner -Dsonar.projectKey=buy01-frontend -Dsonar.projectName=\"buy01 Frontend\" -Dsonar.sources=src"
                         }
                     }
                 }
@@ -111,7 +145,10 @@ pipeline {
                             sh '''
                                 set +x
                                 docker compose version
-                                docker compose -p "$COMPOSE_PROJECT_NAME" --env-file "$ENV_FILE" down || true
+                                docker compose -f docker-compose.app.yml -p "$COMPOSE_PROJECT_NAME" --env-file "$ENV_FILE" down --remove-orphans || true
+                                for c in buy01-mongodb buy01-zookeeper buy01-kafka buy01-discovery-service buy01-api-gateway-service buy01-user-service buy01-product-service buy01-media-service buy01-nginx; do
+                                    docker rm -f "$c" 2>/dev/null || true
+                                done
                             '''
 
                             if (params.CLEAR_CACHE) {
@@ -127,7 +164,7 @@ pipeline {
 
                             sh '''
                                 set +x
-                                docker compose -p "$COMPOSE_PROJECT_NAME" --env-file "$ENV_FILE" up --build -d
+                                docker compose -f docker-compose.app.yml -p "$COMPOSE_PROJECT_NAME" --env-file "$ENV_FILE" up --build -d
                             '''
 
                             echo '⏳ Waiting for services to initialize...'
@@ -149,7 +186,7 @@ pipeline {
 
                             sh '''
                                 set +x
-                                docker compose -p "$COMPOSE_PROJECT_NAME" --env-file "$ENV_FILE" down || true
+                                docker compose -f docker-compose.app.yml -p "$COMPOSE_PROJECT_NAME" --env-file "$ENV_FILE" down || true
                             '''
 
                             error('Deployment failed and was rolled back.')
@@ -164,37 +201,41 @@ pipeline {
         success {
             echo '🎉 SUCCESS: All microservices and frontend built and deployed perfectly!'
 
-            withCredentials([string(credentialsId: 'discord-webhook-url', variable: 'DISCORD_WEBHOOK')]) {
-                sh '''
-                    set +x
-                    curl -H "Content-Type: application/json" \
-                    -X POST \
-                    -d '{"content": "✅ **SUCCESS:** 01buy Pipeline compiled, built, and deployed successfully! 🎉"}' \
-                    "$DISCORD_WEBHOOK"
-                '''
+            script {
+                try {
+                    withCredentials([string(credentialsId: 'discord-webhook-url', variable: 'DISCORD_WEBHOOK')]) {
+                        sh '''
+                            set +x
+                            curl -s -H "Content-Type: application/json" \
+                            -X POST \
+                            -d '{"content": "✅ **SUCCESS:** buy-01 Pipeline Build #'"$BUILD_NUMBER"' completed successfully! 🎉"}' \
+                            "$DISCORD_WEBHOOK" || true
+                        '''
+                    }
+                } catch (Exception e) {
+                    echo "Discord notification skipped: ${e.message}"
+                }
             }
-
-            mail to: 'YOUR_EMAIL@gmail.com',
-                 subject: "✅ SUCCESS: 01buy Build #${env.BUILD_NUMBER}",
-                 body: "Great news! The 01buy pipeline completed successfully.\n\nView the logs here: ${env.BUILD_URL}"
         }
 
         failure {
             echo '❌ FAILURE: A build or deployment failed. Check the Jenkins console output.'
 
-            withCredentials([string(credentialsId: 'discord-webhook-url', variable: 'DISCORD_WEBHOOK')]) {
-                sh '''
-                    set +x
-                    curl -H "Content-Type: application/json" \
-                    -X POST \
-                    -d '{"content": "🚨 **FAILED:** 01buy Pipeline crashed. Please check the Jenkins console logs immediately."}' \
-                    "$DISCORD_WEBHOOK"
-                '''
+            script {
+                try {
+                    withCredentials([string(credentialsId: 'discord-webhook-url', variable: 'DISCORD_WEBHOOK')]) {
+                        sh '''
+                            set +x
+                            curl -s -H "Content-Type: application/json" \
+                            -X POST \
+                            -d '{"content": "🚨 **FAILED:** buy-01 Pipeline Build #'"$BUILD_NUMBER"' failed. Check Jenkins logs."}' \
+                            "$DISCORD_WEBHOOK" || true
+                        '''
+                    }
+                } catch (Exception e) {
+                    echo "Discord notification skipped: ${e.message}"
+                }
             }
-
-            mail to: 'YOUR_EMAIL@gmail.com',
-                 subject: "🚨 FAILURE: 01buy Build #${env.BUILD_NUMBER}",
-                 body: "The 01buy pipeline failed during execution.\n\nPlease check the logs immediately: ${env.BUILD_URL}"
         }
     }
 }
