@@ -60,6 +60,11 @@
         </dependency>
 
         <dependency>
+            <groupId>com.buy01</groupId>
+            <artifactId>jwt-common</artifactId>
+            <version>0.0.1-SNAPSHOT</version>
+        </dependency>
+        <dependency>
             <groupId>io.jsonwebtoken</groupId>
             <artifactId>jjwt-api</artifactId>
             <version>0.12.5</version>

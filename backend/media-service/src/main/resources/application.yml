@@ -1,42 +1,57 @@
 server:
   port: 8083
+  tomcat:
+    # Read the whole request even when it is refused, so the browser gets the error message
+    max-swallow-size: 12MB
 
 spring:
   application:
     name: media-service
+  # Defaults for running outside Docker; docker-compose overrides them with SPRING_DATA_MONGODB_*
   data:
     mongodb:
-      uri: ${SPRING_DATA_MONGODB_URI}
+      host: localhost
+      port: 27017
+      database: media_db
+      authentication-database: admin
+      auto-index-creation: true
+      username: ${DB_USER}
+      password: ${DB_PASSWORD}
   kafka:
-    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
     consumer:
       group-id: media-group
+      # Read events sent before the first start, or images in use could expire
+      auto-offset-reset: earliest
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
   servlet:
     multipart:
       max-file-size: 2MB
-      max-request-size: 2MB
+      # A request is always a bit bigger than the file in it
+      max-request-size: 10MB
 
 media:
-  upload-dir: uploads/
+  # Uploads not used by a product or an avatar within this time are deleted
+  pending-ttl: ${MEDIA_PENDING_TTL:24h}
 
 cloudinary:
   cloud-name: ${CLOUDINARY_CLOUD_NAME:}
   api-key: ${CLOUDINARY_API_KEY:}
   api-secret: ${CLOUDINARY_API_SECRET:}
+  ttl-webhook-url: https://hooks.mediaflows.cloudinary.com/v3/64880c01-52af-4446-b096-6ac5701f5574/ca4fba4e-4ec4-442e-a196-b8ae97024cc6
 
 jwt:
-  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+  public-key: ${JWT_PUBLIC_KEY}
   expiration: 86400000
 
 eureka:
   client:
     service-url:
-      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
 
 springdoc:
   api-docs:

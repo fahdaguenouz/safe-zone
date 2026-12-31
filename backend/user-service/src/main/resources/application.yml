@@ -4,28 +4,39 @@ server:
 spring:
   application:
     name: user-service
+  # Defaults for running outside Docker; docker-compose overrides them with SPRING_DATA_MONGODB_*
   data:
     mongodb:
-       uri: ${SPRING_DATA_MONGODB_URI}
+      host: localhost
+      port: 27017
+      database: user_db
+      authentication-database: admin
+      # Creates the unique indexes on email and username
+      auto-index-creation: true
+      username: ${DB_USER}
+      password: ${DB_PASSWORD}
   kafka:
-    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        # Give up quickly when Kafka is down; the outbox tries again
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
   mvc:
     throw-exception-if-no-handler-found: true
 
 jwt:
-  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+  private-key: ${JWT_PRIVATE_KEY}
+  public-key: ${JWT_PUBLIC_KEY}
   expiration: 86400000
 
 eureka:
   client:
     service-url:
-      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE}
-
-media-service:
-  base-url: ${MEDIA_SERVICE_BASE_URL}
+      defaultZone: ${EUREKA_CLIENT_SERVICEURL_DEFAULTZONE:http://localhost:8761/eureka/}
 
 # --- CENTRAL SWAGGER HUB CONFIGURATION ---
 springdoc:
@@ -37,8 +48,8 @@ springdoc:
     urls-primary-name: "User Service" 
     urls:
       - name: "User Service"
-        url: http://localhost:8080/users/v3/api-docs
+        url: /users/v3/api-docs
       - name: "Product Service"
-        url: http://localhost:8080/products/v3/api-docs
+        url: /products/v3/api-docs
       - name: "Media Service"
-        url: http://localhost:8080/api/media/v3/api-docs
+        url: /api/media/v3/api-docs

@@ -1,4 +1,4 @@
-package com.buy01.media_service.security;
+package com.buy01.jwt;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.servlet.ServletException;
@@ -8,14 +8,13 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.web.AuthenticationEntryPoint;
-import org.springframework.stereotype.Component;
 
 import java.io.IOException;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
-@Component
+/** Answers 401 with the same JSON as the other errors when the token is missing, invalid or expired. */
 public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
 
     @Override

@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.NoHandlerFoundException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -96,9 +97,9 @@ public class GlobalExceptionHandler {
                 body(HttpStatus.UNAUTHORIZED, "Invalid or expired authentication token. Please log in again.", req));
     }
 
-    @ExceptionHandler(NoHandlerFoundException.class)
+    @ExceptionHandler({ NoHandlerFoundException.class, NoResourceFoundException.class })
     public ResponseEntity<?> handleNotFound(
-            NoHandlerFoundException ex,
+            Exception ex,
             HttpServletRequest req) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .body(body(
@@ -124,7 +125,7 @@ public class GlobalExceptionHandler {
         String message = "Malformed request.";
 
         if (ex.getMessage().contains("Role")) {
-            message = "Invalid role value. Allowed values: CLIENT, ADMIN, SELLER.";
+            message = "Invalid role value. Allowed values: CLIENT, SELLER.";
         }
 
         log.warn("Malformed JSON at {}: {}", req.getRequestURI(), ex.getMessage());

@@ -5,10 +5,12 @@ import com.buy01.product_service.repository.CategoryRepository;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 
 @Configuration
+@Slf4j
 public class DbSeeder {
 
     @Bean
@@ -23,7 +25,7 @@ public class DbSeeder {
                     Category.builder().name("Sports").slug("sports").build()
                 );
                 repository.saveAll(categories);
-                System.out.println("🌱 Database seeded: 5 default categories added.");
+                log.info("🌱 Database seeded: 5 default categories added.");
             }
         };
     }

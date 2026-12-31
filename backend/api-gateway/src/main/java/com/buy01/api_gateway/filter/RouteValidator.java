@@ -13,6 +13,7 @@ public class RouteValidator {
 
     private static final AntPathMatcher MATCHER = new AntPathMatcher();
 
+    // "*" matches exactly one path segment, so these never cover more than intended
     private static final List<String> PUBLIC_POST = List.of("/auth/register", "/auth/login");
     private static final List<String> PUBLIC_GET = List.of(
             "/products", "/products/*",
@@ -20,15 +21,13 @@ public class RouteValidator {
             "/api/media/*",
             "/users/*/public");
 
+    // Matches "/products/*" but belongs to the logged-in seller
     private static final String MY_PRODUCTS = "/products/me";
 
     public Predicate<ServerHttpRequest> isSecured = request -> !isPublic(request);
 
     private static boolean isPublic(ServerHttpRequest request) {
         String path = request.getURI().getPath();
-        if (path.contains("/v3/api-docs") || path.contains("/swagger-ui")) {
-            return true;
-        }
         if (HttpMethod.POST.equals(request.getMethod())) {
             return PUBLIC_POST.contains(path);
         }

@@ -8,6 +8,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -125,6 +126,14 @@ public class GlobalExceptionHandler {
         log.warn("Data integrity violation at {}: {}", req.getRequestURI(), ex.getMessage());
         return ResponseEntity.status(HttpStatus.CONFLICT).body(
                 body(HttpStatus.CONFLICT, "A database conflict occurred. This record might already exist.", req));
+    }
+
+    // ✅ Handled: Wrong Content-Type (anything but JSON)
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<?> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex,
+            HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.UNSUPPORTED_MEDIA_TYPE).body(
+                body(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Please send a JSON request (application/json).", req));
     }
 
     // ✅ Handled: Wrong HTTP methods (Sending GET instead of POST)

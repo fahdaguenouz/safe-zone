@@ -1,6 +1,7 @@
 package com.buy01.api_gateway.utils;
 
 import com.buy01.api_gateway.filter.RouteValidator;
+import com.buy01.jwt.JwtVerifier;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,7 +26,7 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
     private RouteValidator validator;
 
     @Autowired
-    private JwtUtil jwtUtil;
+    private JwtVerifier jwtVerifier;
 
     // We use ObjectMapper to convert our Map into a JSON string
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -52,9 +53,8 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
 
                 try {
                     // Validate the token
-                    jwtUtil.validateToken(token);
+                    jwtVerifier.parse(token);
                 } catch (Exception e) {
-                    System.out.println("Invalid token access attempt!");
                     // If validation fails, reject with our custom JSON
                     return onError(exchange.getResponse(), "Invalid or expired token.", exchange.getRequest().getURI().getPath());
                 }

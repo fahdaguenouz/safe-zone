@@ -1,5 +1,7 @@
 package com.buy01.user_service.service;
 
+import com.buy01.user_service.enums.Role;
+import java.time.LocalDateTime;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -26,6 +28,9 @@ public class AuthService {
     private final JwtService jwtService;
 
     public AuthResponse register(RegisterRequest request) {
+        if (request.role() == Role.ADMIN)
+            throw new IllegalArgumentException("Role must be CLIENT or SELLER");
+
         String email = request.email().trim().toLowerCase();
         String username = request.username().trim().toLowerCase();
 
@@ -42,6 +47,7 @@ public class AuthService {
                 .username(username)
                 .password(passwordEncoder.encode(request.password()))
                 .role(request.role())
+                .createdAt(LocalDateTime.now())
                 .build();
 
         userRepository.save(user);

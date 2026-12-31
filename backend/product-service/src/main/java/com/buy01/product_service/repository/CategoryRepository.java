@@ -6,4 +6,8 @@ import java.util.Optional;
 
 public interface CategoryRepository extends MongoRepository<Category, String> {
     Optional<Category> findByName(String name);
+
+    boolean existsByName(String name);
+
+    boolean existsBySlug(String slug);
 }

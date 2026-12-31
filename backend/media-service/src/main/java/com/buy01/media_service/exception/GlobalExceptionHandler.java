@@ -6,6 +6,8 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
@@ -90,6 +92,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.METHOD_NOT_ALLOWED).body(
                 body(HttpStatus.METHOD_NOT_ALLOWED, "HTTP method not allowed for this endpoint. " + ex.getMessage(),
                         req));
+    }
+
+    // ✅ Handled: Validation errors from DTOs
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<?> handleValidation(MethodArgumentNotValidException ex, HttpServletRequest req) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+                body(HttpStatus.BAD_REQUEST, "Invalid request.", req));
+    }
+
+    // ✅ Handled: Manual status exceptions (404 missing image, 409 image in use)
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<?> handleResponseStatus(ResponseStatusException ex, HttpServletRequest req) {
+        HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
+        return ResponseEntity.status(status).body(
+                body(status, ex.getReason() != null ? ex.getReason() : status.getReasonPhrase(), req));
     }
 
     // ✅ Fallback: Catch-all for any other unhandled exceptions

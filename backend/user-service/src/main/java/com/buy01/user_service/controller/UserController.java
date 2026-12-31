@@ -1,10 +1,12 @@
 package com.buy01.user_service.controller;
 
-import com.buy01.user_service.dto.PublicUserResponse;
 import com.buy01.user_service.dto.UpdateProfileRequest;
 import com.buy01.user_service.dto.UserProfileResponse;
 import com.buy01.user_service.models.User;
-import com.buy01.user_service.repository.UserRepository;
+import com.buy01.user_service.enums.Role;
+import com.buy01.user_service.dto.PublicUserResponse;
+import com.buy01.user_service.service.UserService;
+import org.springframework.security.access.AccessDeniedException;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
@@ -18,7 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 public class UserController {
 
-    private final UserRepository userRepository;
+    private final UserService userService;
 
     // GET /users/me - Fetch my own profile
     @GetMapping("/me")
@@ -32,15 +34,7 @@ public class UserController {
             @AuthenticationPrincipal User currentUser,
             @Valid @RequestBody UpdateProfileRequest request) {
 
-        currentUser.setFirstName(request.firstName());
-        currentUser.setLastName(request.lastName());
-
-        // Store the Cloudinary URL directly
-        currentUser.setAvatarMediaId(request.avatarMediaId());
-
-        User updatedUser = userRepository.save(currentUser);
-
-        return ResponseEntity.ok(mapToResponse(updatedUser));
+        return ResponseEntity.ok(mapToResponse(userService.updateProfile(currentUser, request)));
     }
 
     // Helper method to convert the User entity to a safe DTO
@@ -54,20 +48,25 @@ public class UserController {
                 .lastName(user.getLastName())
                 .role(user.getRole())
                 .avatarMediaId(user.getAvatarMediaId())
+                .createdAt(user.getCreatedAt())
                 .build();
     }
 
+    // Contains the email, so only for the user and admins
     @GetMapping("/{userId}")
-    public ResponseEntity<UserProfileResponse> getUserById(@PathVariable String userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
-        return ResponseEntity.ok(mapToResponse(user));
+    public ResponseEntity<UserProfileResponse> getUserById(
+            @PathVariable String userId,
+            @AuthenticationPrincipal User currentUser) {
+        if (!currentUser.getId().equals(userId) && currentUser.getRole() != Role.ADMIN) {
+            throw new AccessDeniedException("This profile belongs to another user.");
+        }
+        return ResponseEntity.ok(mapToResponse(userService.getUser(userId)));
     }
 
+    // Public: what guests see about a seller
     @GetMapping("/{userId}/public")
     public ResponseEntity<PublicUserResponse> getPublicProfile(@PathVariable String userId) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new IllegalArgumentException("User not found with ID: " + userId));
+        User user = userService.getUser(userId);
         return ResponseEntity.ok(
                 new PublicUserResponse(user.getId(), user.getUsername(), user.getAvatarMediaId()));
     }

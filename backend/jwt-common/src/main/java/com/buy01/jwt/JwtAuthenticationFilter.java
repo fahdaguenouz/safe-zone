@@ -1,25 +1,31 @@
-package com.buy01.media_service.security;
+package com.buy01.jwt;
+
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import lombok.RequiredArgsConstructor;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
-import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.Collections;
+import java.util.List;
 
-@Component
-@RequiredArgsConstructor
+/**
+ * Servlet filter for services that only need to trust the token: if the signature is valid, the
+ * "userId" claim becomes the principal and the "role" claim becomes ROLE_<role>.
+ */
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private final JwtService jwtService;
+    private final JwtVerifier verifier;
+
+    public JwtAuthenticationFilter(JwtVerifier verifier) {
+        this.verifier = verifier;
+    }
 
     @Override
     protected void doFilterInternal(
@@ -35,24 +41,18 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-        final String jwt = authHeader.substring(7);
-
         try {
-            if (jwtService.isTokenValid(jwt) && SecurityContextHolder.getContext().getAuthentication() == null) {
-                // Extract the custom claims we embedded in the User Service
-                String userId = jwtService.extractUserId(jwt);
-                String role = jwtService.extractRole(jwt);
+            Claims claims = verifier.parse(authHeader.substring(7));
 
-                // Spring Security requires roles to start with "ROLE_" for the @PreAuthorize annotation to work
-                SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + role);
+            if (SecurityContextHolder.getContext().getAuthentication() == null) {
+                // Spring Security requires roles to start with "ROLE_" for hasRole(...) / @PreAuthorize to work
+                SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + claims.get("role", String.class));
 
-                // We use the userId as the "Principal" so our controllers can easily grab it!
                 UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userId, 
-                        null, 
-                        Collections.singletonList(authority)
+                        claims.get("userId", String.class),
+                        null,
+                        List.of(authority)
                 );
-
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                 SecurityContextHolder.getContext().setAuthentication(authToken);
             }
