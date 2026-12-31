@@ -1,0 +1,53 @@
+<div class="media-page">
+  <h1>Product Images</h1>
+  <p class="hint">Each product needs 1 to {{ maxImages }} images. JPG or PNG, 2MB each at most.</p>
+
+  <mat-spinner *ngIf="isLoading" diameter="50"></mat-spinner>
+
+  <div class="empty" *ngIf="!isLoading && products.length === 0">
+    <p>You have no products yet.</p>
+    <button mat-raised-button color="primary" routerLink="/add-product">Add Product</button>
+  </div>
+
+  <mat-card *ngFor="let product of products" class="product">
+    <div class="product-title">
+      <h2>{{ product.name }}</h2>
+      <span>{{ product.mediaIds?.length ?? 0 }}/{{ maxImages }}</span>
+    </div>
+
+    <div class="images">
+      <div class="image" *ngFor="let mediaId of product.mediaIds; let i = index">
+        <img
+          [src]="mediaService.buildMediaUrl(mediaId) | async"
+          [alt]="product.name + ' image ' + (i + 1)"
+        />
+        <button
+          mat-mini-fab
+          color="warn"
+          [disabled]="busyId !== null || product.mediaIds!.length === 1"
+          [attr.aria-label]="'Remove image ' + (i + 1) + ' of ' + product.name"
+          (click)="removeImage(product, mediaId)"
+        >
+          <mat-icon>delete</mat-icon>
+        </button>
+      </div>
+
+      <button
+        mat-stroked-button
+        class="add"
+        *ngIf="(product.mediaIds?.length ?? 0) < maxImages"
+        [disabled]="busyId !== null"
+        (click)="fileInput.click()"
+      >
+        {{ busyId === product.id ? 'Saving...' : 'Add image' }}
+      </button>
+      <input
+        #fileInput
+        type="file"
+        accept="image/jpeg,image/png"
+        hidden
+        (change)="addImage(product, $event)"
+      />
+    </div>
+  </mat-card>
+</div>

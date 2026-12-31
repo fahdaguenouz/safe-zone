@@ -1,130 +1,351 @@
+# buy-01 — E-Commerce Microservices Platform & CI/CD Pipeline
 
-
-# 01buy - E-Commerce Microservices Platform & CI/CD Pipeline
-
-This repository contains the source code for the 01buy E-commerce platform, built using a Spring Boot microservices architecture and an Angular frontend. It is fully containerized and features a professional-grade, automated CI/CD pipeline managed by Jenkins.
+This repository contains the source code for the **buy-01** e-commerce platform, built using a **Spring Boot** microservices architecture and an **Angular** frontend. It is fully containerized with Docker and features an automated CI/CD pipeline managed by **Jenkins**.
 
 ---
 
-## 🚀 CI/CD Pipeline Overview
+## Architecture
 
-The `Jenkinsfile` in this repository defines a fully automated Declarative Pipeline. Upon a Git push, the pipeline automatically triggers and executes the following stages:
+| Component | Technology |
+|-----------|-----------|
+| **Backend** | Spring Boot 3 (Java 21) — 5 microservices |
+| **Frontend** | Angular 19 with Angular Material |
+| **Database** | MongoDB (per-service databases) |
+| **Message Broker** | Apache Kafka + Zookeeper |
+| **Service Discovery** | Netflix Eureka |
+| **API Gateway** | Spring Cloud Gateway |
+| **Reverse Proxy** | Nginx (HTTPS/SSL termination) |
+| **Image Storage** | Cloudinary |
+| **Authentication** | JWT (RS256 with RSA key pair) |
+| **CI/CD** | Jenkins (Dockerized with Blue Ocean) |
 
-1. **Checkout Code:** Pulls the latest source code from GitHub.
-2. **Backend: Build Microservices:** Compiles all 5 Spring Boot microservices (`discovery-server`, `api-gateway`, `user-service`, `product-service`, `media-service`) using Maven.
-3. **Frontend: Build Angular:** Installs npm dependencies and builds the production-ready Angular application.
-4. **Deploy to Production:** Uses Docker Compose to provision the infrastructure (MongoDB, Kafka, Zookeeper) and spin up the microservices.
-5. **Health Check & Rollback:** Verifies that critical containers are running. If the deployment fails, the pipeline automatically executes a rollback (`docker-compose down`) to prevent a broken state.
-6. **Notifications (Post-Build):** Sends automated pipeline status alerts via Discord Webhook and Gmail SMTP.
+### Microservices
+
+- **discovery-server** — Eureka service registry
+- **api-gateway** — Routes requests, handles CORS and JWT validation
+- **user-service** — User registration, authentication, profile management
+- **product-service** — Product CRUD operations
+- **media-service** — Image upload/management via Cloudinary
+- **jwt-common** — Shared JWT library used by all services
 
 ---
 
-## 🛠️ Jenkins Setup & Configuration Guide
+## CI/CD Pipeline Overview
 
-### 1. Starting and Enabling Jenkins
+The `Jenkinsfile` defines a fully automated **Declarative Pipeline** with 7 stages that run sequentially from code checkout to production deployment.
 
-To start the Jenkins service and ensure it automatically runs on system boot:
+### Pipeline Flow Diagram
+
+![Pipeline Flow](docs/pipeline-flow.svg)
+
+### How Builds Are Triggered
+
+![Trigger Flow](docs/trigger-flow.svg)
+
+---
+
+## Pipeline Stages — Detailed Explanation
+
+### Stage 1: Checkout Code
+
+**What it does:** Pulls the latest source code from the GitHub repository.
+
+**Why:** Every pipeline run must start with the most recent version of the code. This ensures that the build, tests, and deployment reflect the latest changes pushed by the developer.
+
+**How:** Uses `checkout scm` which clones the repository and checks out the branch configured in the pipeline job (main branch).
+
+---
+
+### Stage 2: Backend — Build Shared Library (jwt-common)
+
+**What it does:** Compiles and installs the `jwt-common` module into the local Maven repository.
+
+**Why:** `jwt-common` is a shared Java library that provides JWT (JSON Web Token) authentication utilities used by all backend microservices. It must be built **first** because the other services depend on it — without it in the local Maven cache, the microservice builds would fail with a "dependency not found" error.
+
+**How:** Runs `./mvnw clean install -DskipTests` inside `backend/jwt-common/`. The `install` goal places the compiled JAR into Maven's local repository (`~/.m2/repository`), making it available for the other services.
+
+---
+
+### Stage 3: Backend — Build Microservices
+
+**What it does:** Compiles and packages all 5 Spring Boot microservices into runnable JAR files.
+
+**Why:** This stage verifies that the Java code compiles correctly and produces the artifacts needed for deployment. If any service has a compilation error, the pipeline stops here before wasting time on tests.
+
+**Services built (in order):**
+1. `discovery-server` — Eureka service registry
+2. `api-gateway` — Request routing and JWT validation
+3. `user-service` — User management
+4. `product-service` — Product catalog
+5. `media-service` — Image handling
+
+**How:** Runs `./mvnw clean package -DskipTests` for each service. The `package` goal compiles the code and creates a JAR file in `target/`. Tests are skipped here because they run in the next dedicated stage.
+
+---
+
+### Stage 4: Backend — Run Tests (JUnit)
+
+**What it does:** Executes JUnit unit tests for all backend microservices.
+
+**Why:** Automated testing catches bugs before deployment. The pipeline **halts on test failure** — if any unit test fails, the deployment stage is skipped, preventing broken code from reaching production. Test results are collected as JUnit XML reports and stored in Jenkins for review.
+
+**Services tested:**
+- `api-gateway` — Route validation tests
+- `user-service` — User service logic tests
+- `product-service` — Product CRUD tests
+- `media-service` — Image validation and controller tests
+
+**How:** Runs `./mvnw test -Dtest="!*ApplicationTests"` for each service. The `!*ApplicationTests` filter excludes Spring Boot integration tests that require live MongoDB and Kafka connections (those are not available during the CI build). After tests complete, the `junit` post-action collects all XML reports from `backend/*/target/surefire-reports/*.xml`.
+
+---
+
+### Stage 5: Frontend — Build Angular
+
+**What it does:** Installs npm dependencies and compiles the Angular 19 frontend into production-ready static files.
+
+**Why:** This stage verifies that the frontend TypeScript code compiles without errors and produces the optimized bundle that will be served by Nginx in production.
+
+**How:** Runs `npm install` to download all dependencies from `package.json`, then `npm run build` which invokes `ng build` to compile the Angular app. The output goes to `frontend/dist/`.
+
+---
+
+### Stage 6: Frontend — Run Tests (Jasmine/Karma)
+
+**What it does:** Runs Angular unit tests using the Jasmine test framework with the Karma test runner.
+
+**Why:** Frontend unit tests verify that Angular components, services, and logic work correctly. This complements the backend tests to ensure full-stack code quality.
+
+**How:** Runs `npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox`. The `--watch=false` flag runs tests once and exits (instead of watching for file changes). `ChromeHeadlessNoSandbox` is a custom Karma launcher that runs Chromium without a GUI, suitable for the CI environment inside Docker.
+
+
+---
+
+### Stage 7: Deploy
+
+**What it does:** Deploys the entire application stack using Docker Compose, then verifies all services are running.
+
+**Why:** This is the final goal — deliver the working application to production. The deploy stage uses the same `docker-compose.app.yml` that defines the full stack (MongoDB, Kafka, Zookeeper, all microservices, Nginx).
+
+**How it works step by step:**
+
+1. **Inject secrets** — Uses `withCredentials` to load the `.env` file (stored as Jenkins credential `buy01-env`) containing database passwords, API keys, and JWT keys
+2. **Tear down old deployment** — Runs `docker compose down` to stop any previous version
+3. **Optional cache clear** — If the `CLEAR_CACHE` parameter is enabled, prunes Docker images and build cache
+4. **Deploy** — Runs `docker compose up --build -d` to build and start all containers
+5. **Wait** — Pauses 30 seconds for services to initialize
+6. **Health check** — Verifies that all 7 critical containers are running (discovery, gateway, user, product, media, mongodb, kafka)
+7. **Rollback on failure** — If any step fails, runs `docker compose down` to tear down the broken deployment and marks the build as failed
+
+---
+
+### Post-Pipeline: Discord Notifications
+
+**What it does:** Sends a message to a Discord channel reporting whether the build succeeded or failed.
+
+**Why:** The subject requires notifications to inform team members of build status. Discord webhooks provide instant notifications without needing an SMTP server.
+
+**How:** Uses `withCredentials` to load the Discord webhook URL (stored as Jenkins credential `discord-webhook-url`), then sends a POST request with a JSON payload containing the build result and build number.
+
+---
+
+## Triggers — How Builds Start Automatically
+
+The pipeline has two trigger mechanisms:
+
+1. **GitHub Webhook (`githubPush()`)** — Instant trigger. When you `git push`, GitHub sends a POST request to Jenkins via ngrok. The build starts within seconds.
+
+2. **SCM Polling (`pollSCM('H/5 * * * *')`)** — Backup trigger. Jenkins checks the GitHub repository every 5 minutes for new commits. This catches any pushes that the webhook might miss.
+
+---
+
+## Security
+
+- **Dashboard Authorization**: Anonymous access is disabled. Only authenticated users can view pipelines, trigger builds, or access credentials
+- **Secrets Management**: All sensitive data (API keys, passwords, webhook URLs) is stored in Jenkins Credentials — never hardcoded in the `Jenkinsfile`
+- **Environment Variables**: The `.env` file is injected at runtime via the `buy01-env` Secret File credential
+- **HTTPS**: Nginx handles SSL termination with self-signed certificates
+
+---
+
+## Parameterized Builds (Bonus)
+
+When clicking **Build with Parameters** in Jenkins:
+
+| Parameter | Type | Options | Description |
+|-----------|------|---------|-------------|
+| `DEPLOY_ENV` | Choice | production, staging, development | Target deployment environment |
+| `CLEAR_CACHE` | Boolean | true/false | Prune Docker cache before building |
+
+---
+
+## Prerequisites
+
+- **Docker** and **Docker Compose** installed
+- **Git** installed
+- **Node.js** (for local frontend development)
+- A **Discord server** with a webhook URL (for notifications)
+- A **GitHub account** with this repository
+
+---
+
+## Quick Start
+
+### 1. Clone the Repository
 
 ```bash
-sudo systemctl start jenkins
-sudo systemctl enable jenkins
-sudo systemctl status jenkins
+git clone https://github.com/fahdaguenouz/mr-jenk.git
+cd mr-jenk
 ```
 
+### 2. Set Up Environment Variables
 
-### 2. Retrieving the Initial Admin Password
+Create a `.env` file in the project root with the following variables:
 
-To unlock the Jenkins dashboard for the first time:
+```env
+DB_USER=admin
+DB_PASSWORD=adminpassword
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
+JWT_PRIVATE_KEY=your_rsa_private_key_base64
+JWT_PUBLIC_KEY=your_rsa_public_key_base64
+```
+
+### 3. Generate SSL Certificates
 
 ```bash
-sudo cat /var/lib/jenkins/secrets/initialAdminPassword
+mkdir -p certs
+openssl req -x509 -nodes -days 365 -newkey rsa:2048 \
+  -keyout certs/key.pem -out certs/cert.pem \
+  -subj "/CN=localhost"
 ```
 
-### 3. Granting Jenkins Docker Permissions
-
-By default, Jenkins does not have permission to execute Docker commands. To allow the pipeline to run deployments, add the `jenkins` user to the `docker` group:
+### 4. Start Jenkins
 
 ```bash
-sudo usermod -aG docker jenkins
-sudo systemctl restart jenkins
+docker compose up -d --build
+```
+
+Jenkins will be available at **http://localhost:9090**
+
+### 5. Start the Application
+
+```bash
+docker compose -f docker-compose.app.yml --env-file .env up -d --build
+```
+
+### 6. Start the Frontend (Development)
+
+```bash
+cd frontend
+npm install
+npx ng serve --ssl --host 0.0.0.0 --port 4200
+```
+
+The frontend will be available at **https://localhost:4200**
+
+### 7. Expose Jenkins with ngrok (for GitHub Webhooks)
+
+```bash
+ngrok http 9090
+```
+
+Copy the public URL and add `/github-webhook/` at the end when configuring the GitHub webhook.
+
+---
+
+## Jenkins Setup & Configuration
+
+### Access Jenkins
+
+- **URL**: http://localhost:9090
+- **Username**: `admin`
+- **Password**: `admin`
+
+The setup wizard is disabled. Jenkins comes pre-configured with:
+- JDK 21, Node.js 22, Docker CLI, Chromium
+- Blue Ocean, Git, Pipeline, JUnit, NodeJS, Credentials, Dark Theme plugins
+
+### Add Credentials
+
+#### Secret File — Environment Variables (`buy01-env`)
+
+1. Go to **Manage Jenkins** -> **Credentials** -> **(global)** -> **+ Add Credentials**
+2. Kind: **Secret file**
+3. File: Upload your `.env` file
+4. ID: `buy01-env`
+5. Description: `Buy01 Environment File`
+
+#### Secret Text — Discord Webhook (`discord-webhook-url`)
+
+1. Go to **Manage Jenkins** -> **Credentials** -> **(global)** -> **+ Add Credentials**
+2. Kind: **Secret text**
+3. Secret: Paste your Discord webhook URL
+4. ID: `discord-webhook-url`
+5. Description: `Discord Webhook URL`
+
+### Create the Pipeline Job
+
+1. Go to **Dashboard** -> **New Item**
+2. Name: `buy01-pipeline`, Type: **Pipeline** -> OK
+3. Under **Build Triggers**:
+   - Check **GitHub hook trigger for GITScm polling**
+   - Check **Poll SCM**, schedule: `H/5 * * * *`
+4. Under **Pipeline**:
+   - Definition: **Pipeline script from SCM**
+   - SCM: **Git**
+   - Repository URL: `https://github.com/fahdaguenouz/mr-jenk.git`
+   - Branch: `*/main`
+   - Script Path: `Jenkinsfile`
+5. Click **Save**
+
+### Set Up GitHub Webhook
+
+Since Jenkins runs locally, use **ngrok** to expose it to GitHub:
+
+1. Start ngrok: `ngrok http 9090`
+2. Go to **GitHub repo** -> **Settings** -> **Webhooks** -> **Add webhook**
+3. **Payload URL**: `https://YOUR_NGROK_URL/github-webhook/`
+4. **Content type**: `application/json`
+5. **Events**: Select **Just the push event**
+6. Click **Add webhook**
+
+Now every `git push` will instantly trigger the Jenkins pipeline.
+
+---
+
+## Project Structure
+
+```
+mr-jenk/
+├── backend/
+│   ├── jwt-common/          # Shared JWT library (RS256)
+│   ├── discovery-server/    # Eureka service registry
+│   ├── api-gateway/         # Spring Cloud Gateway
+│   ├── user-service/        # User management
+│   ├── product-service/     # Product management
+│   └── media-service/       # Image management (Cloudinary)
+├── frontend/                # Angular 19 app
+├── certs/                   # SSL certificates
+├── jenkins-init/            # Groovy init scripts (admin user, tools config)
+├── Dockerfile               # Jenkins image (JDK 21 + Docker CLI + Chromium)
+├── docker-compose.yml       # Jenkins container
+├── docker-compose.app.yml   # Application services
+├── Jenkinsfile              # CI/CD pipeline definition
+├── nginx.conf               # Reverse proxy config
+└── .env                     # Environment variables (not committed)
 ```
 
 ---
 
-## 🔐 Security & Credentials Management
+## Troubleshooting
 
-To comply with security best practices, **no sensitive data (passwords, API keys, Webhook URLs) is hardcoded into the codebase.**
-
-### 4. Setting up Discord Pipeline Notifications
-
-To keep the team informed of build successes and failures, we use Discord Webhooks.
-
-**Step A: Generate the Discord Webhook URL**
-
-1. Open Discord and go to any server where you have Admin rights.
-2. Click the gear icon next to a text channel (**Edit Channel**).
-3. Go to **Integrations** -> **Webhooks** -> **New Webhook**.
-4. Name it "Jenkins Bot", optionally assign an avatar, and click **Copy Webhook URL**.
-
-**Step B: Store the URL Securely in Jenkins (Security Best Practice)**
-_To pass security audits, we never hardcode sensitive URLs in the `Jenkinsfile`. We manage them via Jenkins Secrets._
-
-1. Go to your Jenkins Dashboard.
-2. Navigate to **Manage Jenkins** -> **Credentials**.
-3. Click on the **(global)** domain under the "Stores scoped to Jenkins" table.
-4. Click **+ Add Credentials** in the top right.
-5. Set the **Kind** to **Secret text**.
-6. Paste your Discord Webhook URL into the **Secret** box.
-7. In the **ID** box, type exactly: `discord-webhook-url`
-8. Click **Create**.
-
-
-
-### 5. Setting up Email Pipeline Notifications
-To satisfy enterprise alerting requirements, Jenkins is configured to send email reports upon build completion.
-
-**Step A: Generate an App Password (Gmail)**
-1. Navigate to your Google Account **Security** settings.
-2. Under 2-Step Verification, generate a new **App Password** named `Jenkins CI`.
-3. Save the 16-character password.
-
-**Step B: Configure Jenkins SMTP**
-1. Navigate to **Manage Jenkins** -> **System** -> **E-mail Notification**.
-2. Configure the following settings:
-   * **SMTP server:** `smtp.gmail.com`
-   * **Use SMTP Authentication:** `Checked`
-   * **User Name:** Your email address
-   * **Password:** The generated App Password
-   * **Use SSL:** `Checked`
-   * **SMTP Port:** `465`
-3. Click **Save**. The `Jenkinsfile` is now authorized to use the `mail` step in the `post` block.
-
-
-### 6. Dashboard Authorization
-
-The Jenkins dashboard is secured. Anonymous read access is disabled. Only logged-in, authorized users can view the pipeline, trigger builds, or access the credential manager.
-
----
-
-## 🎛️ Parameterized Builds (Bonus Feature)
-
-The pipeline supports **Parameterized Builds**, allowing developers to customize the deployment without changing the code. When clicking "Build with Parameters" in Jenkins, users can select:
-
-- **`DEPLOY_ENV`:** A dropdown menu to select the target environment (`production`, `staging`, `development`).
-- **`CLEAR_CACHE`:** A boolean checkbox. If checked, the pipeline runs `docker system prune -f` to clear old Docker data before building, optimizing disk space.
-
----
-
-## ✅ Rubric Compliance Checklist
-
-This project was built to satisfy strict DevOps auditing standards:
-
-- [x] **Automated Trigger:** Pipeline uses SCM Polling / Webhooks to automatically trigger on push.
-- [x] **End-to-End Execution:** Pipeline successfully builds and deploys both Frontend and Backend from scratch.
-- [x] **Rollback Strategy:** The Deployment stage includes a `try-catch` block. If health checks fail, `docker-compose down` removes the corrupted deployment.
-- [x] **Test Reporting:** Pipeline includes a `junit` post-step to archive `surefire-reports` for future reference.
-- [x] **Dashboard Security:** Jenkins permissions are restricted to authorized users.
-- [x] **Secrets Management:** Jenkins Credentials Manager securely handles the Discord Webhook.
-- [x] **Notifications:** Dual-channel alerting (Email & Discord) configured for both Success and Failure states.
-- [x] **Parameterized Builds:** Implemented for Environment Selection and Cache Management.
-
+| Issue | Solution |
+|-------|----------|
+| Jenkins shows 404 on root | Remove `--prefix` from `JENKINS_OPTS` in docker-compose.yml |
+| `jwt-common` not found during build | Ensure the "Build Shared Library" stage runs before microservices |
+| Frontend tests fail with "Chrome not found" | Verify `CHROME_BIN=/usr/bin/chromium` is set in the Dockerfile |
+| Webhook returns 403 | Use ngrok instead of localtunnel (splash page blocks webhooks) |
+| Docker permission denied in deploy | Add `group_add: ["DOCKER_GID"]` in docker-compose.yml |
+| Kafka `NodeExistsException` | Restart zookeeper first, then kafka |
+| Backend tests fail with connection errors | Tests exclude `*ApplicationTests` to avoid needing live MongoDB/Kafka |
