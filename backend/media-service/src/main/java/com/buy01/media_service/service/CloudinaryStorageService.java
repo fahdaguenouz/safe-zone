@@ -182,6 +182,9 @@ public class CloudinaryStorageService {
             return new MediaStream(response.body(), type, length);
         } catch (ResponseStatusException e) {
             throw e;
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new RuntimeException("Interrupted while fetching image from storage.", e);
         } catch (Exception e) {
             log.error("Cloudinary fetch failed for {}", publicId, e);
             throw new RuntimeException("Failed to fetch image from storage.", e);

@@ -12,7 +12,7 @@
         <span>Change Photo</span>
       </div>
     </div>
-    <input type="file" #fileInput hidden accept="image/jpeg,image/png" (change)="onFileSelected($event)">
+    <input type="file" aria-label="Profile photo" #fileInput hidden accept="image/jpeg,image/png" (change)="onFileSelected($event)">
     <p class="avatar-hint">Click to upload new avatar (Max 2MB)</p>
   </div>
 

@@ -40,6 +40,6 @@ export class NavbarComponent implements OnInit {
   logout(): void {
     this.tokenStorage.signOut();
     this.authService.clearUser();
-    this.router.navigate(['/login']);
+    void this.router.navigate(['/login']);
   }
 }

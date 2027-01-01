@@ -32,7 +32,7 @@ spring:
     multipart:
       max-file-size: 2MB
       # A request is always a bit bigger than the file in it
-      max-request-size: 10MB
+      max-request-size: 8MB
 
 media:
   # Uploads not used by a product or an avatar within this time are deleted
