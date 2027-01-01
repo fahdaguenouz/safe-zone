@@ -34,7 +34,7 @@ jobs:
           cpsScm {
             scm {
               git {
-                remote { url('https://github.com/fahdaguenouz/SafeZone.git') }
+                remote { url('https://github.com/fahdaguenouz/safe-zone.git') }
                 branch('*/main')
                 extensions { cleanBeforeCheckout() }
               }
