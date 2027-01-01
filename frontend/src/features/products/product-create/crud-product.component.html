@@ -11,7 +11,6 @@
 
   <div class="form-container">
     <form [formGroup]="productForm" (ngSubmit)="onSubmit()" class="product-form">
-      
       <!-- Main Info Section -->
       <div class="form-section">
         <div class="section-header">
@@ -32,12 +31,13 @@
               <span class="required">*</span>
             </label>
             <mat-form-field appearance="outline" class="custom-field">
-              <input 
-                matInput 
-                formControlName="name" 
+              <input
+                matInput
+                formControlName="name"
                 placeholder="Enter product name"
-                maxlength="100">
-              <mat-hint align="end">{{productForm.get('name')?.value?.length || 0}}/100</mat-hint>
+                maxlength="100"
+              />
+              <mat-hint align="end">{{ productForm.get('name')?.value?.length || 0 }}/100</mat-hint>
               <mat-error *ngIf="productForm.get('name')?.hasError('required')">
                 <mat-icon>error</mat-icon> Product name is required
               </mat-error>
@@ -55,13 +55,14 @@
             </label>
             <mat-form-field appearance="outline" class="custom-field">
               <span matPrefix class="currency-prefix">$</span>
-              <input 
-                matInput 
-                type="number" 
-                formControlName="price" 
+              <input
+                matInput
+                type="number"
+                formControlName="price"
                 placeholder="0.00"
                 min="0.01"
-                step="0.01">
+                step="0.01"
+              />
               <mat-error *ngIf="productForm.get('price')?.hasError('required')">
                 <mat-icon>error</mat-icon> Price is required
               </mat-error>
@@ -78,18 +79,19 @@
               <span class="required">*</span>
             </label>
             <mat-form-field appearance="outline" class="custom-field">
-              <input 
-                matInput 
-                type="number" 
-                formControlName="stockQuantity" 
-                placeholder="1"
-                min="1">
+              <input
+                matInput
+                type="number"
+                formControlName="stockQuantity"
+                placeholder="0"
+                min="0"
+              />
               <mat-icon matSuffix>inventory_2</mat-icon>
               <mat-error *ngIf="productForm.get('stockQuantity')?.hasError('required')">
                 <mat-icon>error</mat-icon> Stock quantity is required
               </mat-error>
               <mat-error *ngIf="productForm.get('stockQuantity')?.hasError('min')">
-                <mat-icon>error</mat-icon> Minimum 1 item required
+                <mat-icon>error</mat-icon> Stock cannot be negative
               </mat-error>
             </mat-form-field>
           </div>
@@ -120,13 +122,16 @@
               <span class="required">*</span>
             </label>
             <mat-form-field appearance="outline" class="custom-field textarea-field">
-              <textarea 
-                matInput 
-                formControlName="description" 
+              <textarea
+                matInput
+                formControlName="description"
                 rows="4"
                 placeholder="Describe your product..."
-                maxlength="500"></textarea>
-              <mat-hint align="end">{{productForm.get('description')?.value?.length || 0}}/500</mat-hint>
+                maxlength="500"
+              ></textarea>
+              <mat-hint align="end"
+                >{{ productForm.get('description')?.value?.length || 0 }}/500</mat-hint
+              >
               <mat-error *ngIf="productForm.get('description')?.hasError('required')">
                 <mat-icon>error</mat-icon> Description is required
               </mat-error>
@@ -148,70 +153,99 @@
         </div>
 
         <!-- Drag & Drop Zone -->
-        <div 
+        <div
           class="upload-zone"
           [class.drag-over]="isDragOver"
-          [class.has-files]="previewUrls.length > 0"
+          [class.has-files]="images.length > 0"
           (dragover)="onDragOver($event)"
           (dragleave)="onDragLeave($event)"
-          (drop)="onDrop($event)">
-          
-          <input 
-            type="file" 
+          (drop)="onDrop($event)"
+        >
+          <input
+            type="file"
             #fileInput
-            (change)="onFileSelected($event)" 
+            (change)="onFileSelected($event)"
             accept="image/jpeg,image/png,image/jpg"
             multiple
-            [disabled]="previewUrls.length >= maxMedia"
-            hidden>
+            [disabled]="images.length >= maxMedia"
+            hidden
+          />
 
-          <div class="upload-content" *ngIf="previewUrls.length === 0">
+          <div class="upload-content" *ngIf="images.length === 0">
             <div class="upload-icon">
               <mat-icon>cloud_upload</mat-icon>
             </div>
             <h4>Drag & drop images here</h4>
-            <p>or <button type="button" class="browse-btn" (click)="fileInput.click()">browse files</button></p>
+            <p>
+              or
+              <button type="button" class="browse-btn" (click)="fileInput.click()">
+                browse files
+              </button>
+            </p>
             <span class="upload-hint">Supports: JPG, PNG • Max: 2MB per image • Max: 4 images</span>
           </div>
 
           <!-- Image Grid -->
-          <div class="image-grid" *ngIf="previewUrls.length > 0">
-            <div 
-              *ngFor="let url of previewUrls; let i = index" 
+          <div class="image-grid" *ngIf="images.length > 0">
+            <div
+              *ngFor="let image of images; let i = index"
               class="image-item"
-              [class.existing]="i < existingMedia.length">
-              
+              [class.existing]="image.mediaId"
+            >
               <div class="image-wrapper">
-                <img [src]="url" [alt]="'Product image ' + (i + 1)">
-                
+                <img
+                  *ngIf="image.previewUrl"
+                  [src]="image.previewUrl"
+                  [alt]="'Product image ' + (i + 1)"
+                />
+
                 <div class="image-overlay">
-                  <button 
-                    type="button" 
-                    mat-icon-button 
+                  <button
+                    type="button"
+                    mat-icon-button
                     class="action-btn view"
-                    (click)="viewImage(url)">
+                    (click)="viewImage(image.previewUrl)"
+                  >
                     <mat-icon>visibility</mat-icon>
                   </button>
-                  <button 
-                    type="button" 
-                    mat-icon-button 
+                  <button
+                    type="button"
+                    mat-icon-button
+                    class="action-btn view"
+                    aria-label="Replace image"
+                    (click)="replaceInput.click()"
+                  >
+                    <mat-icon>swap_horiz</mat-icon>
+                  </button>
+                  <input
+                    #replaceInput
+                    type="file"
+                    accept="image/jpeg,image/png"
+                    hidden
+                    (change)="replaceMedia(i, $event)"
+                  />
+                  <button
+                    type="button"
+                    mat-icon-button
                     class="action-btn delete"
-                    (click)="removeMedia(i)">
+                    (click)="removeMedia(i)"
+                  >
                     <mat-icon>delete</mat-icon>
                   </button>
                 </div>
 
                 <div class="image-badge" *ngIf="i === 0">Main</div>
-                <div class="image-badge existing-badge" *ngIf="i < existingMedia.length">Saved</div>
+                <div class="image-badge existing-badge" *ngIf="!image.file">Saved</div>
               </div>
             </div>
 
             <!-- Add More Button -->
-            <button 
+            <button
               type="button"
               class="add-more-btn"
-              *ngIf="previewUrls.length < maxMedia"
-              (click)="fileInput.click()">
+              *ngIf="images.length < maxMedia"
+              (click)="fileInput.click()"
+            >
               <mat-icon>add_photo_alternate</mat-icon>
               <span>Add Image</span>
             </button>
@@ -219,7 +253,7 @@
         </div>
 
         <!-- Validation Message -->
-        <div class="validation-error" *ngIf="previewUrls.length === 0 && formSubmitted">
+        <div class="validation-error" *ngIf="images.length === 0 && formSubmitted">
           <mat-icon>error</mat-icon>
           <span>At least one product image is required</span>
         </div>
@@ -227,29 +261,34 @@
         <!-- Upload Progress -->
         <div class="upload-progress" *ngIf="uploadProgress > 0 && uploadProgress < 100">
           <mat-progress-bar mode="determinate" [value]="uploadProgress"></mat-progress-bar>
-          <span>Uploading... {{uploadProgress}}%</span>
+          <span>Uploading... {{ uploadProgress }}%</span>
         </div>
       </div>
 
       <!-- Form Actions -->
       <div class="form-actions">
-        <button 
-          type="button" 
-          mat-stroked-button 
-          class="cancel-btn"
-          routerLink="/seller-dashboard">
+        <button type="button" mat-stroked-button class="cancel-btn" routerLink="/seller-dashboard">
           Cancel
         </button>
-        
-        <button 
-          type="submit" 
-          mat-raised-button 
+
+        <button
+          type="submit"
+          mat-raised-button
           color="primary"
           class="submit-btn"
-          [disabled]="isSubmitting || productForm.invalid || previewUrls.length === 0">
+          [disabled]="isSubmitting || productForm.invalid || images.length === 0"
+        >
           <mat-icon *ngIf="isSubmitting" class="spin-icon">refresh</mat-icon>
           <mat-icon *ngIf="!isSubmitting">{{ isEditMode ? 'save' : 'add_circle' }}</mat-icon>
-          <span>{{ isSubmitMode ? (isEditMode ? 'Saving...' : 'Creating...') : (isEditMode ? 'Save Changes' : 'Create Product') }}</span>
+          <span>{{
+            isSubmitMode
+              ? isEditMode
+                ? 'Saving...'
+                : 'Creating...'
+              : isEditMode
+                ? 'Save Changes'
+                : 'Create Product'
+          }}</span>
         </button>
       </div>
     </form>
@@ -259,7 +298,7 @@
 <!-- Image Preview Dialog -->
 <ng-template #imagePreviewDialog>
   <div class="preview-dialog">
-    <img [src]="selectedPreviewImage" alt="Preview">
+    <img [src]="selectedPreviewImage" alt="Preview" />
     <button mat-icon-button class="close-preview" (click)="closePreview()">
       <mat-icon>close</mat-icon>
     </button>

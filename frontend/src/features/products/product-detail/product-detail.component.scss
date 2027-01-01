@@ -301,10 +301,6 @@
         color: var(--deep-slate);
       }
     }
-
-    .view-store-btn {
-      border-radius: 8px;
-    }
   }
 
   .description-section {
@@ -320,88 +316,6 @@
       line-height: 1.7;
       color: var(--slate-cool);
       margin: 0;
-    }
-  }
-
-  .actions-section {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    padding-top: 16px;
-    border-top: 1px solid rgba(100, 116, 139, 0.1);
-
-    .quantity-selector {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 8px;
-      background: #f1f5f9;
-      border-radius: 12px;
-
-      button {
-        color: var(--slate-cool);
-        
-        &:hover {
-          color: var(--cold-red-primary);
-        }
-      }
-
-      .quantity {
-        font-size: 1.1rem;
-        font-weight: 600;
-        color: var(--deep-slate);
-        min-width: 30px;
-        text-align: center;
-      }
-    }
-
-    .buy-btn {
-      flex: 1;
-      height: 52px;
-      border-radius: 12px;
-      font-size: 1.1rem;
-      font-weight: 600;
-      letter-spacing: 0.5px;
-      background: linear-gradient(135deg, var(--cold-red-primary) 0%, var(--cold-red-dark) 100%);
-      box-shadow: 0 4px 16px rgba(198, 40, 40, 0.3);
-
-      &:hover:not(:disabled) {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(198, 40, 40, 0.4);
-      }
-
-      &:disabled {
-        background: #e2e8f0;
-        color: #94a3b8;
-        box-shadow: none;
-      }
-
-      mat-icon {
-        margin-right: 8px;
-      }
-    }
-  }
-
-  .additional-info {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-    gap: 16px;
-    padding-top: 24px;
-    border-top: 1px solid rgba(100, 116, 139, 0.1);
-
-    .info-item {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      color: var(--slate-cool);
-      font-size: 0.9rem;
-
-      mat-icon {
-        color: var(--cold-red-primary);
-        font-size: 20px;
-        width: 20px;
-        height: 20px;
-      }
     }
   }
 }

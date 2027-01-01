@@ -2,7 +2,8 @@ import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { ProductService } from '../../../services/product.service';
 import { Product } from '../../../models/product.model';
-import { User } from '../../../models/user.model';
+import { PublicUser } from '../../../models/user.model';
+import { MediaService } from '../../../services/media.service';
 
 @Component({
   selector: 'app-product-detail',
@@ -14,11 +15,11 @@ export class ProductDetailComponent implements OnInit {
   product: Product | null = null;
   selectedImageIndex = 0;
   isLoading = true;
-  seller: User | null = null;
-  quantity = 1;
+  seller: PublicUser | null = null;
   constructor(
     private route: ActivatedRoute,
     private productService: ProductService,
+    protected mediaService: MediaService,
   ) {}
 
   ngOnInit(): void {
@@ -26,7 +27,6 @@ export class ProductDetailComponent implements OnInit {
     if (id) {
       this.productService.getProductById(id).subscribe({
         next: (data) => {
-          console.log('Product data:', data);
           this.product = data;
           this.isLoading = false;
           this.fetchSellerInfo(data.sellerId);
@@ -52,31 +52,19 @@ export class ProductDetailComponent implements OnInit {
   }
 
   nextImage() {
-    if (!this.product?.media?.length) {
+    if (!this.product?.mediaIds?.length) {
       return;
     }
 
-    this.selectedImageIndex = (this.selectedImageIndex + 1) % this.product.media.length;
+    this.selectedImageIndex = (this.selectedImageIndex + 1) % this.product.mediaIds.length;
   }
   prevImage() {
-    if (!this.product?.media?.length) {
+    if (!this.product?.mediaIds?.length) {
       return;
     }
 
     this.selectedImageIndex =
-      (this.selectedImageIndex - 1 + this.product.media.length) % this.product.media.length;
-  }
-
-  incrementQty() {
-    if (this.product && this.quantity < this.product.stockQuantity) {
-      this.quantity++;
-    }
-  }
-
-  decrementQty() {
-    if (this.quantity > 1) {
-      this.quantity--;
-    }
+      (this.selectedImageIndex - 1 + this.product.mediaIds.length) % this.product.mediaIds.length;
   }
 
   onImageError(event: Event): void {

@@ -12,6 +12,14 @@
     username: string;
     role: UserRole;
     avatarMediaId?: string;
+    createdAt?: string;
+  }
+
+  /** What everyone can see about a user. */
+  export interface PublicUser {
+    id: string;
+    username: string;
+    avatarMediaId?: string;
   }
 
   export interface AuthResponse {

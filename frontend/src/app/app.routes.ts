@@ -45,7 +45,7 @@ export const routes: Routes = [
     canActivate: [AuthGuard],
     data: { expectedRole: 'SELLER' },
   },
-  { path: 'products/:id', component: ProductDetailComponent },
+{ path: 'products/:id', component: ProductDetailComponent },
   { path: '', redirectTo: '/products', pathMatch: 'full' },
   { path: '**', redirectTo: '/login' },
 ];

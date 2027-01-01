@@ -15,6 +15,8 @@ import { ProfileComponent } from './profile.component';
 import { ProfileUpdateDialogComponent } from './update/update.profile.component';
 import { RouterLink, RouterModule } from '@angular/router';
 
+import { MatTooltipModule } from '@angular/material/tooltip';
+
 @NgModule({
   declarations: [
     ProfileComponent, 
@@ -31,6 +33,7 @@ import { RouterLink, RouterModule } from '@angular/router';
     MatDividerModule,
     MatFormFieldModule,
     RouterModule,
+    MatTooltipModule,
   ],
   exports: [
     ProfileComponent

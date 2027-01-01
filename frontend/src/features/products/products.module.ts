@@ -10,18 +10,22 @@ import { AddProductComponent } from "./product-create/crud-product.component";
 import { ProductDetailComponent } from "./product-detail/product-detail.component";
 import { RouterModule } from "@angular/router";
 import { SellerDashboardComponent } from "./seller-dashboard/seller-dashboard.component";
+import { SellerMediaComponent } from "./seller-media/seller-media.component";
 import { MatIconModule } from "@angular/material/icon";
 import { MatProgressSpinnerModule } from "@angular/material/progress-spinner";
 import { MatProgressBarModule } from "@angular/material/progress-bar";
 import { MatSelectModule } from "@angular/material/select";
 import { FormsModule } from '@angular/forms';  // For ngModel
 import { MatTableModule } from '@angular/material/table';  // For mat-table, 
+import { MatTooltipModule } from '@angular/material/tooltip';
+
 @NgModule({
   declarations: [
     ProductListComponent,
     AddProductComponent ,
     ProductDetailComponent,
-    SellerDashboardComponent
+    SellerDashboardComponent,
+    SellerMediaComponent
   ],
   imports: [
     CommonModule,
@@ -36,7 +40,8 @@ import { MatTableModule } from '@angular/material/table';  // For mat-table,
     MatIconModule,
     MatProgressSpinnerModule,
      MatSelectModule,
-    MatProgressBarModule
+    MatProgressBarModule,
+    MatTooltipModule
   ],
   exports: [
     ProductListComponent,

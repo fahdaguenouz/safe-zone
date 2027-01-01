@@ -24,31 +24,28 @@ interface SellerStats {
 })
 export class ProfileComponent implements OnInit {
   @ViewChild('deleteDialog') deleteDialog!: TemplateRef<any>;
-
   user: User | null = null;
   myProducts: Product[] = [];
   sellerStats: SellerStats | null = null;
-  memberSince: string = 'Recently';
-  
+
   private deleteDialogRef: MatDialogRef<any> | null = null;
   private productToDelete: Product | null = null;
 
   constructor(
     private tokenStorage: TokenStorageService,
     private dialog: MatDialog,
-    private mediaService: MediaService,
+    protected mediaService: MediaService,
     private userService: UserService,
     private authService: AuthService,
     private toast: ToasterService,
-    private productService: ProductService
+    private productService: ProductService,
   ) {}
 
   ngOnInit(): void {
-    this.authService.currentUser$.subscribe(u => {
+    this.authService.currentUser$.subscribe((u) => {
       if (u) {
         this.user = u;
-        this.calculateMemberSince();
-        
+
         // Load seller products if user is a seller
         if (u.role === 'SELLER') {
           this.loadSellerProducts();
@@ -65,14 +62,8 @@ export class ProfileComponent implements OnInit {
       error: (err) => {
         console.error('Failed to fetch full profile:', err);
         this.toast.showError('Could not load complete profile data.');
-      }
+      },
     });
-  }
-
-  calculateMemberSince(): void {
-    // Mock calculation - in real app, use createdAt from user data
-    const dates = ['January 2024', 'February 2024', 'March 2024', 'Member since 2023'];
-    this.memberSince = dates[Math.floor(Math.random() * dates.length)];
   }
 
   loadSellerProducts(): void {
@@ -83,7 +74,7 @@ export class ProfileComponent implements OnInit {
       },
       error: () => {
         this.toast.showError('Failed to load your products');
-      }
+      },
     });
   }
 
@@ -93,11 +84,14 @@ export class ProfileComponent implements OnInit {
       return;
     }
 
-    const stats = this.myProducts.reduce((acc, product) => ({
-      productCount: acc.productCount + 1,
-      totalStock: acc.totalStock + (product.stockQuantity || 0),
-      totalValue: acc.totalValue + ((product.price || 0) * (product.stockQuantity || 0))
-    }), { productCount: 0, totalStock: 0, totalValue: 0 });
+    const stats = this.myProducts.reduce(
+      (acc, product) => ({
+        productCount: acc.productCount + 1,
+        totalStock: acc.totalStock + (product.stockQuantity || 0),
+        totalValue: acc.totalValue + (product.price || 0) * (product.stockQuantity || 0),
+      }),
+      { productCount: 0, totalStock: 0, totalValue: 0 },
+    );
 
     this.sellerStats = stats;
   }
@@ -106,7 +100,7 @@ export class ProfileComponent implements OnInit {
     const dialogRef = this.dialog.open(ProfileUpdateDialogComponent, {
       width: '450px',
       data: this.user,
-      panelClass: 'profile-dialog-panel'
+      panelClass: 'profile-dialog-panel',
     });
 
     dialogRef.afterClosed().subscribe((result) => {
@@ -116,61 +110,58 @@ export class ProfileComponent implements OnInit {
     });
   }
 
-private processUpdate(result: any) {
-  if (result.file) {
-    this.mediaService.uploadImage(result.file).subscribe({
-      next: (media) => {
-        if (!media || media.length === 0) {
+  private processUpdate(result: any) {
+    if (result.file) {
+      this.mediaService.uploadImage(result.file).subscribe({
+        next: (media) => {
+          if (!media || media.length === 0) {
+            this.toast.showError('Image upload failed');
+            return;
+          }
+
+          this.finalizeUpdate(result, media[0]);
+        },
+        error: (err) => {
+          console.error(err);
           this.toast.showError('Image upload failed');
-          return;
-        }
+        },
+      });
+    } else {
+      this.finalizeUpdate(result);
+    }
+  }
 
-        const imageUrl = media[0].imageUrl;
+  private finalizeUpdate(formValues: any, mediaId?: string) {
+    const payload = {
+      firstName: formValues.firstName,
+      lastName: formValues.lastName,
+      ...(mediaId && { avatarMediaId: mediaId }),
+    };
 
-        this.finalizeUpdate(result, imageUrl);
+    this.userService.updateProfile(payload).subscribe({
+      next: (updated) => {
+        this.user = {
+          ...this.user!,
+          ...updated,
+        };
+
+        this.authService.setLoggedInUser(this.user);
+
+        this.toast.showSuccess('Profile updated successfully!');
       },
       error: (err) => {
         console.error(err);
-        this.toast.showError('Image upload failed');
+        this.toast.showError('Failed to update profile');
       },
     });
-  } else {
-    this.finalizeUpdate(result);
   }
-}
-
- private finalizeUpdate(formValues: any, avatarUrl?: string) {
-  const payload = {
-    firstName: formValues.firstName,
-    lastName: formValues.lastName,
-    ...(avatarUrl && { avatarMediaId: avatarUrl }),
-  };
-
-  this.userService.updateProfile(payload).subscribe({
-    next: (updated) => {
-
-      this.user = {
-        ...this.user!,
-        ...updated,
-      };
-
-      this.authService.setLoggedInUser(this.user);
-
-      this.toast.showSuccess('Profile updated successfully!');
-    },
-    error: (err) => {
-      console.error(err);
-      this.toast.showError('Failed to update profile');
-    },
-  });
-}
 
   openDeleteDialog(product: Product) {
     this.productToDelete = product;
     this.deleteDialogRef = this.dialog.open(this.deleteDialog, {
       data: { product },
       panelClass: 'delete-dialog-panel',
-      autoFocus: false
+      autoFocus: false,
     });
   }
 
@@ -186,14 +177,14 @@ private processUpdate(result: any) {
     this.productService.deleteProduct(productId).subscribe({
       next: () => {
         this.toast.showSuccess('Product deleted');
-        this.myProducts = this.myProducts.filter(p => p.id !== productId);
+        this.myProducts = this.myProducts.filter((p) => p.id !== productId);
         this.calculateSellerStats();
         this.closeDeleteDialog();
       },
       error: () => {
         this.toast.showError('Delete failed');
         this.closeDeleteDialog();
-      }
+      },
     });
   }
 }

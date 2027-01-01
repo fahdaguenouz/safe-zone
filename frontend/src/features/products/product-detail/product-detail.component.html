@@ -1,51 +1,66 @@
 <div class="product-detail-page" *ngIf="!isLoading">
   <!-- Breadcrumb -->
   <nav class="breadcrumb">
-    <a routerLink="/">Home</a>
+    <a routerLink="/products">Home</a>
     <mat-icon>chevron_right</mat-icon>
-    <a routerLink="/">Products</a>
+    <a routerLink="/products">Products</a>
     <mat-icon>chevron_right</mat-icon>
     <span class="current">{{ product?.name }}</span>
   </nav>
   <div *ngIf="!isLoading && !product" class="empty-state">
-
     <mat-icon>inventory_2</mat-icon>
 
-    <h2>No products found</h2>
+    <h2>Product not found</h2>
 
-    <p>
-      You haven't added any products yet.
-    </p>
+    <p>This product doesn't exist or has been removed.</p>
 
-    <button mat-raised-button color="primary" routerLink="/add-product">
-
-      Add your first product
-
-    </button>
-
+    <button mat-raised-button color="primary" routerLink="/products">Browse products</button>
   </div>
 
   <div class="detail-container" *ngIf="product">
     <!-- Gallery Section -->
     <div class="gallery-section">
       <div class="main-image-container">
-        <img [src]="product.media?.[selectedImageIndex]?.imageUrl || '/images/product.jpeg'" class="main-image"
-          [alt]="product.name" (error)="onImageError($event)">
+        @let selectedImageUrl = product.mediaIds?.[selectedImageIndex];
+        <img
+          [src]="
+            selectedImageUrl
+              ? (mediaService.buildMediaUrl(selectedImageUrl) | async)
+              : '/images/product.jpeg'
+          "
+          class="main-image"
+          [alt]="product.name"
+          (error)="onImageError($event)"
+        />
 
-        <!-- Image Navigation -->-
-        <button *ngIf="(product.media?.length ?? 0) > 1" mat-icon-button class="nav-btn prev" (click)="prevImage()">
+        <!-- Image Navigation -->
+        <button
+          *ngIf="(product.mediaIds?.length ?? 0) > 1"
+          mat-icon-button
+          class="nav-btn prev"
+          (click)="prevImage()"
+        >
           <mat-icon>chevron_left</mat-icon>
         </button>
-        <button *ngIf="(product.media?.length ?? 0) > 1" mat-icon-button class="nav-btn next" (click)="nextImage()">
+        <button
+          *ngIf="(product.mediaIds?.length ?? 0) > 1"
+          mat-icon-button
+          class="nav-btn next"
+          (click)="nextImage()"
+        >
           <mat-icon>chevron_right</mat-icon>
         </button>
       </div>
 
       <!-- Thumbnails -->
-      <div class="thumbnails" *ngIf="(product.media?.length ?? 0) > 1">
-        <button *ngFor="let media of product.media; let i = index" class="thumb-btn"
-          [class.active]="selectedImageIndex === i" (click)="changeImage(i)">
-          <img [src]="media.imageUrl" [alt]="'Image ' + (i + 1)">
+      <div class="thumbnails" *ngIf="(product.mediaIds?.length ?? 0) > 1">
+        <button
+          *ngFor="let media of product.mediaIds; let i = index"
+          class="thumb-btn"
+          [class.active]="selectedImageIndex === i"
+          (click)="changeImage(i)"
+        >
+          <img [src]="mediaService.buildMediaUrl(media) | async" [alt]="'Image ' + (i + 1)" />
         </button>
       </div>
     </div>
@@ -58,62 +73,37 @@
 
         <div class="price-section">
           <span class="current-price">{{ product.price | currency }}</span>
-          <span class="stock-status" [class.in-stock]="product.stockQuantity > 0"
-            [class.out-of-stock]="product.stockQuantity === 0">
+          <span
+            class="stock-status"
+            [class.in-stock]="product.stockQuantity > 0"
+            [class.out-of-stock]="product.stockQuantity === 0"
+          >
             <mat-icon>{{ product.stockQuantity > 0 ? 'check_circle' : 'cancel' }}</mat-icon>
-            {{ product.stockQuantity > 0 ? (product.stockQuantity + ' in stock') : 'Out of stock' }}
+            {{ product.stockQuantity > 0 ? product.stockQuantity + ' in stock' : 'Out of stock' }}
           </span>
         </div>
 
         <div class="seller-card" *ngIf="seller">
           <div class="seller-avatar">
-            {{ seller.username.charAt(0).toUpperCase() }}
+            @if (seller.avatarMediaId) {
+              <img
+                [src]="mediaService.buildMediaUrl(seller.avatarMediaId) | async"
+                [alt]="seller.username"
+                style="width: 100%; height: 100%; border-radius: inherit; object-fit: cover"
+              />
+            } @else {
+              {{ seller.username.charAt(0).toUpperCase() }}
+            }
           </div>
           <div class="seller-info">
             <span class="seller-label">Sold by</span>
             <span class="seller-name">{{ seller.username }}</span>
           </div>
-          <button mat-stroked-button color="primary" class="view-store-btn">
-            View Store
-          </button>
         </div>
 
         <div class="description-section">
           <h3>Description</h3>
           <p class="description-text">{{ product.description || 'No description available.' }}</p>
-        </div>
-
-        <div class="actions-section">
-          <div class="quantity-selector" *ngIf="product.stockQuantity > 0">
-            <button mat-icon-button (click)="decrementQty()">
-              <mat-icon>remove</mat-icon>
-            </button>
-            <span class="quantity">{{ quantity }}</span>
-            <button mat-icon-button (click)="incrementQty()">
-              <mat-icon>add</mat-icon>
-            </button>
-          </div>
-
-          <button mat-raised-button color="primary" class="buy-btn" [disabled]="product.stockQuantity === 0">
-            <mat-icon>shopping_bag</mat-icon>
-            {{ product.stockQuantity > 0 ? 'Add to Cart' : 'Out of Stock' }}
-          </button>
-        </div>
-
-        <!-- Additional Info -->
-        <div class="additional-info">
-          <div class="info-item">
-            <mat-icon>local_shipping</mat-icon>
-            <span>Free shipping on orders over $50</span>
-          </div>
-          <div class="info-item">
-            <mat-icon>verified</mat-icon>
-            <span>Verified seller</span>
-          </div>
-          <div class="info-item">
-            <mat-icon>replay</mat-icon>
-            <span>30-day return policy</span>
-          </div>
         </div>
       </div>
     </div>
@@ -128,3 +118,4 @@
       </div>
     </div>
   </div>
+</div>

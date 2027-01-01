@@ -2,6 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { Product } from '../../../models/product.model';
 import { ProductService } from '../../../services/product.service'; // Adjust path
 import { ToasterService } from '../../../shared/components/Toaster/toast';
+import { MediaService } from '../../../services/media.service';
 
 @Component({
   selector: 'app-product-list',
@@ -12,10 +13,10 @@ import { ToasterService } from '../../../shared/components/Toaster/toast';
 export class ProductListComponent implements OnInit {
   products: Product[] = [];
   isLoading = true;
-
   constructor(
     private productService: ProductService,
     private toast: ToasterService,
+    protected mediaService: MediaService,
   ) {}
 
   filteredProducts: Product[] = [];
@@ -51,8 +52,6 @@ export class ProductListComponent implements OnInit {
     this.isLoading = true;
     this.productService.getAllProducts().subscribe({
       next: (data) => {
-        console.log(data);
-        
         this.products = data;
         // Initialize with all products selected
         this.filteredProducts = data;

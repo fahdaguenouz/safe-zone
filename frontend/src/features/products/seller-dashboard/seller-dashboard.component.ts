@@ -1,8 +1,9 @@
-import { Component, OnInit, TemplateRef, ViewChild } from "@angular/core";
-import { ProductService } from "../../../services/product.service";
-import { ToasterService } from "../../../shared/components/Toaster/toast";
-import { Product } from "../../../models/product.model";
-import { MatDialog, MatDialogRef } from "@angular/material/dialog";
+import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { ProductService } from '../../../services/product.service';
+import { ToasterService } from '../../../shared/components/Toaster/toast';
+import { Product } from '../../../models/product.model';
+import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MediaService } from '../../../services/media.service';
 
 @Component({
   selector: 'app-seller-dashboard',
@@ -12,12 +13,11 @@ import { MatDialog, MatDialogRef } from "@angular/material/dialog";
 })
 export class SellerDashboardComponent implements OnInit {
   @ViewChild('deleteDialog') deleteDialog!: TemplateRef<any>;
-
   myProducts: Product[] = [];
   filteredProducts: Product[] = [];
   searchTerm: string = '';
   displayedColumns: string[] = ['image', 'price', 'stock', 'status', 'actions'];
-  
+
   // Stats
   totalStock: number = 0;
   totalValue: number = 0;
@@ -27,9 +27,10 @@ export class SellerDashboardComponent implements OnInit {
   private productToDelete: Product | null = null;
 
   constructor(
-    private productService: ProductService, 
+    private productService: ProductService,
     private toast: ToasterService,
-    private dialog: MatDialog
+    private dialog: MatDialog,
+    protected mediaService: MediaService,
   ) {}
 
   ngOnInit() {
@@ -43,14 +44,19 @@ export class SellerDashboardComponent implements OnInit {
         this.filteredProducts = data;
         this.calculateStats();
       },
-      error: () => this.toast.showError('Failed to load products')
+      error: () => this.toast.showError('Failed to load products'),
     });
   }
 
   calculateStats() {
     this.totalStock = this.myProducts.reduce((sum, p) => sum + (p.stockQuantity || 0), 0);
-    this.totalValue = this.myProducts.reduce((sum, p) => sum + ((p.price || 0) * (p.stockQuantity || 0)), 0);
-    this.lowStockCount = this.myProducts.filter(p => p.stockQuantity < 5 && p.stockQuantity > 0).length;
+    this.totalValue = this.myProducts.reduce(
+      (sum, p) => sum + (p.price || 0) * (p.stockQuantity || 0),
+      0,
+    );
+    this.lowStockCount = this.myProducts.filter(
+      (p) => p.stockQuantity < 5 && p.stockQuantity > 0,
+    ).length;
   }
 
   filterProducts() {
@@ -58,9 +64,8 @@ export class SellerDashboardComponent implements OnInit {
       this.filteredProducts = this.myProducts;
     } else {
       const term = this.searchTerm.toLowerCase();
-      this.filteredProducts = this.myProducts.filter(p => 
-        p.name.toLowerCase().includes(term) || 
-        p.category?.toLowerCase().includes(term)
+      this.filteredProducts = this.myProducts.filter(
+        (p) => p.name.toLowerCase().includes(term) || p.category?.toLowerCase().includes(term),
       );
     }
   }
@@ -70,7 +75,7 @@ export class SellerDashboardComponent implements OnInit {
     this.deleteDialogRef = this.dialog.open(this.deleteDialog, {
       data: { product },
       panelClass: 'delete-dialog-panel',
-      autoFocus: false
+      autoFocus: false,
     });
   }
 
@@ -86,15 +91,15 @@ export class SellerDashboardComponent implements OnInit {
     this.productService.deleteProduct(productId).subscribe({
       next: () => {
         this.toast.showSuccess('Product deleted successfully');
-        this.myProducts = this.myProducts.filter(p => p.id !== productId);
-        this.filteredProducts = this.filteredProducts.filter(p => p.id !== productId);
+        this.myProducts = this.myProducts.filter((p) => p.id !== productId);
+        this.filteredProducts = this.filteredProducts.filter((p) => p.id !== productId);
         this.calculateStats();
         this.closeDialog();
       },
       error: () => {
         this.toast.showError('Failed to delete product');
         this.closeDialog();
-      }
+      },
     });
   }
 }

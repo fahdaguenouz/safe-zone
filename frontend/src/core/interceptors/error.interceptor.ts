@@ -19,7 +19,11 @@ export class ErrorInterceptor implements HttpInterceptor {
     catchError((err: HttpErrorResponse) => {
       const isLoginRequest = request.url.includes('/auth/login');
 
-      if ([401, 403].includes(err.status) && !isLoginRequest) {
+      if (err.status === 403) {
+        this.toast.showError('You are not allowed to do this.');
+      }
+
+      if (err.status === 401 && !isLoginRequest) {
         // Only force logout/redirect if it's NOT the login page
         this.tokenStorage.signOut();
         this.toast.showError('Session expired. Please log in again.');

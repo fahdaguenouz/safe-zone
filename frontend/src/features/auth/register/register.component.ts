@@ -31,7 +31,7 @@ export class RegisterComponent implements OnInit {
     this.registerForm = this.fb.group({
       firstName: ['', Validators.required],
       lastName: ['', Validators.required],
-      username: ['', Validators.required],
+      username: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(20), Validators.pattern(/^[^@]*$/)]],
       email: ['', [Validators.required, Validators.email]],
       password: ['', [Validators.required, Validators.minLength(6)]],
       role: [UserRole.CLIENT, Validators.required]
@@ -93,10 +93,6 @@ export class RegisterComponent implements OnInit {
 
         },
         error: (err) => {
-          console.log(this.registerForm.value);
-
-          console.log(err);
-
           this.isLoading = false;
           const errorMsg = err.error?.message || 'Registration failed. Please try again.';
           this.errorMessage = errorMsg;

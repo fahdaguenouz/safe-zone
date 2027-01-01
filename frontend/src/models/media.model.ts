@@ -5,9 +5,3 @@ export interface MediaMetadata {
   size: number; // Bytes
   url: string;
 }
-export interface ProductMedia {
-    imageUrl: string;
-    publicId: string;
-}
-
-

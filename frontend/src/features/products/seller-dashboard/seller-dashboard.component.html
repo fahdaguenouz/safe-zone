@@ -11,11 +11,7 @@
           <p>Manage your products and inventory</p>
         </div>
       </div>
-      <button 
-        mat-raised-button 
-        color="primary" 
-        class="add-product-btn"
-        routerLink="/add-product">
+      <button mat-raised-button color="primary" class="add-product-btn" routerLink="/add-product">
         <mat-icon>add</mat-icon>
         Add New Product
       </button>
@@ -29,7 +25,7 @@
         <mat-icon>inventory_2</mat-icon>
       </div>
       <div class="stat-info">
-        <span class="stat-value">{{myProducts.length}}</span>
+        <span class="stat-value">{{ myProducts.length }}</span>
         <span class="stat-label">Total Products</span>
       </div>
     </div>
@@ -39,7 +35,7 @@
         <mat-icon>warehouse</mat-icon>
       </div>
       <div class="stat-info">
-        <span class="stat-value">{{totalStock}}</span>
+        <span class="stat-value">{{ totalStock }}</span>
         <span class="stat-label">Items in Stock</span>
       </div>
     </div>
@@ -49,7 +45,7 @@
         <mat-icon>attach_money</mat-icon>
       </div>
       <div class="stat-info">
-        <span class="stat-value">{{totalValue | currency:'USD':'symbol':'1.0-0'}}</span>
+        <span class="stat-value">{{ totalValue | currency: 'USD' : 'symbol' : '1.0-0' }}</span>
         <span class="stat-label">Inventory Value</span>
       </div>
     </div>
@@ -59,7 +55,7 @@
         <mat-icon>warning</mat-icon>
       </div>
       <div class="stat-info">
-        <span class="stat-value" [class.alert]="lowStockCount > 0">{{lowStockCount}}</span>
+        <span class="stat-value" [class.alert]="lowStockCount > 0">{{ lowStockCount }}</span>
         <span class="stat-label">Low Stock Alerts</span>
       </div>
     </div>
@@ -74,11 +70,7 @@
       </div>
       <h3>Your store is empty</h3>
       <p>Start building your catalog by adding your first product</p>
-      <button 
-        mat-raised-button 
-        color="primary" 
-        class="cta-btn"
-        routerLink="/add-product">
+      <button mat-raised-button color="primary" class="cta-btn" routerLink="/add-product">
         <mat-icon>add_circle</mat-icon>
         Create Your First Product
       </button>
@@ -91,11 +83,12 @@
         <div class="search-filter">
           <mat-form-field appearance="outline" class="search-field">
             <mat-icon matPrefix>search</mat-icon>
-            <input 
-              matInput 
+            <input
+              matInput
               [(ngModel)]="searchTerm"
               (input)="filterProducts()"
-              placeholder="Search products...">
+              placeholder="Search products..."
+            />
           </mat-form-field>
         </div>
       </div>
@@ -103,19 +96,22 @@
       <!-- Desktop Table -->
       <div class="table-container desktop-table">
         <table mat-table [dataSource]="filteredProducts" class="products-table">
-          
           <!-- Image Column -->
           <ng-container matColumnDef="image">
             <th mat-header-cell *matHeaderCellDef>Product</th>
             <td mat-cell *matCellDef="let product">
               <div class="product-cell">
-                <img 
-                 [src]="product.media?.[0]?.imageUrl || '/images/product.jpeg'" 
+                @let mediaId = product.mediaIds?.[0];
+                <img
+                  [src]="
+                    mediaId ? (mediaService.buildMediaUrl(mediaId) | async) : '/images/product.jpeg'
+                  "
                   [alt]="product.name"
-                  class="product-thumb">
+                  class="product-thumb"
+                />
                 <div class="product-info">
-                  <span class="product-name">{{product.name}}</span>
-                  <span class="product-category">{{product.category}}</span>
+                  <span class="product-name">{{ product.name }}</span>
+                  <span class="product-category">{{ product.category }}</span>
                 </div>
               </div>
             </td>
@@ -125,7 +121,7 @@
           <ng-container matColumnDef="price">
             <th mat-header-cell *matHeaderCellDef>Price</th>
             <td mat-cell *matCellDef="let product">
-              <span class="price-tag">{{product.price | currency}}</span>
+              <span class="price-tag">{{ product.price | currency }}</span>
             </td>
           </ng-container>
 
@@ -133,9 +129,19 @@
           <ng-container matColumnDef="stock">
             <th mat-header-cell *matHeaderCellDef>Stock</th>
             <td mat-cell *matCellDef="let product">
-              <div class="stock-indicator" [class.low]="product.stockQuantity < 5" [class.out]="product.stockQuantity === 0">
-                <mat-icon>{{ product.stockQuantity === 0 ? 'cancel' : (product.stockQuantity < 5 ? 'warning' : 'check_circle') }}</mat-icon>
-                <span>{{product.stockQuantity}} units</span>
+              <div
+                class="stock-indicator"
+                [class.low]="product.stockQuantity < 5"
+                [class.out]="product.stockQuantity === 0"
+              >
+                <mat-icon>{{
+                  product.stockQuantity === 0
+                    ? 'cancel'
+                    : product.stockQuantity < 5
+                      ? 'warning'
+                      : 'check_circle'
+                }}</mat-icon>
+                <span>{{ product.stockQuantity }} units</span>
               </div>
             </td>
           </ng-container>
@@ -144,8 +150,12 @@
           <ng-container matColumnDef="status">
             <th mat-header-cell *matHeaderCellDef>Status</th>
             <td mat-cell *matCellDef="let product">
-              <span class="status-badge" [class.active]="product.stockQuantity > 0" [class.inactive]="product.stockQuantity === 0">
-                {{product.stockQuantity > 0 ? 'Active' : 'Out of Stock'}}
+              <span
+                class="status-badge"
+                [class.active]="product.stockQuantity > 0"
+                [class.inactive]="product.stockQuantity === 0"
+              >
+                {{ product.stockQuantity > 0 ? 'Active' : 'Out of Stock' }}
               </span>
             </td>
           </ng-container>
@@ -155,25 +165,28 @@
             <th mat-header-cell *matHeaderCellDef>Actions</th>
             <td mat-cell *matCellDef="let product">
               <div class="action-buttons">
-                <button 
-                  mat-icon-button 
+                <button
+                  mat-icon-button
                   class="action-btn edit"
                   [routerLink]="['/add-product', product.id]"
-                  matTooltip="Edit product">
+                  matTooltip="Edit product"
+                >
                   <mat-icon>edit</mat-icon>
                 </button>
-                <button 
-                  mat-icon-button 
+                <button
+                  mat-icon-button
                   class="action-btn view"
                   [routerLink]="['/products', product.id]"
-                  matTooltip="View product">
+                  matTooltip="View product"
+                >
                   <mat-icon>visibility</mat-icon>
                 </button>
-                <button 
-                  mat-icon-button 
+                <button
+                  mat-icon-button
                   class="action-btn delete"
                   (click)="openDeleteDialog(product)"
-                  matTooltip="Delete product">
+                  matTooltip="Delete product"
+                >
                   <mat-icon>delete_outline</mat-icon>
                 </button>
               </div>
@@ -181,7 +194,7 @@
           </ng-container>
 
           <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-          <tr mat-row *matRowDef="let row; columns: displayedColumns;"></tr>
+          <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
         </table>
       </div>
 
@@ -189,29 +202,39 @@
       <div class="mobile-cards">
         <mat-card class="product-card" *ngFor="let product of filteredProducts">
           <div class="card-header">
-            <img 
-             [src]="product.media?.[0]?.imageUrl || '/images/product.jpeg'" 
-              [alt]="product.name">
+            @let mediaId = product.mediaIds?.[0];
+            <img
+              [src]="
+                mediaId ? (mediaService.buildMediaUrl(mediaId) | async) : '/images/product.jpeg'
+              "
+              [alt]="product.name"
+            />
             <div class="card-header-info">
-              <h4>{{product.name}}</h4>
-              <span class="category">{{product.category}}</span>
+              <h4>{{ product.name }}</h4>
+              <span class="category">{{ product.category }}</span>
             </div>
           </div>
-          
+
           <mat-card-content>
             <div class="card-stats">
               <div class="stat">
                 <span class="label">Price</span>
-                <span class="value price">{{product.price | currency}}</span>
+                <span class="value price">{{ product.price | currency }}</span>
               </div>
               <div class="stat">
                 <span class="label">Stock</span>
-                <span class="value" [class.low]="product.stockQuantity < 5">{{product.stockQuantity}}</span>
+                <span class="value" [class.low]="product.stockQuantity < 5">{{
+                  product.stockQuantity
+                }}</span>
               </div>
               <div class="stat">
                 <span class="label">Status</span>
-                <span class="status-badge" [class.active]="product.stockQuantity > 0" [class.inactive]="product.stockQuantity === 0">
-                  {{product.stockQuantity > 0 ? 'Active' : 'Out'}}
+                <span
+                  class="status-badge"
+                  [class.active]="product.stockQuantity > 0"
+                  [class.inactive]="product.stockQuantity === 0"
+                >
+                  {{ product.stockQuantity > 0 ? 'Active' : 'Out' }}
                 </span>
               </div>
             </div>
@@ -240,14 +263,21 @@
       <mat-icon>delete_forever</mat-icon>
     </div>
     <h2>Delete Product?</h2>
-    <p>Are you sure you want to delete <strong>"{{data.product.name}}"</strong>?</p>
-    <p class="warning-text">This action cannot be undone. The product will be permanently removed from your store.</p>
-    
+    <p>
+      Are you sure you want to delete <strong>"{{ data.product.name }}"</strong>?
+    </p>
+    <p class="warning-text">
+      This action cannot be undone. The product will be permanently removed from your store.
+    </p>
+
     <div class="dialog-actions">
-      <button mat-stroked-button (click)="closeDialog()" class="cancel-btn">
-        Cancel
-      </button>
-      <button mat-raised-button color="warn" (click)="confirmDelete(data.product.id)" class="delete-btn">
+      <button mat-stroked-button (click)="closeDialog()" class="cancel-btn">Cancel</button>
+      <button
+        mat-raised-button
+        color="warn"
+        (click)="confirmDelete(data.product.id)"
+        class="delete-btn"
+      >
         <mat-icon>delete</mat-icon>
         Yes, Delete
       </button>

@@ -2,11 +2,18 @@ import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { ProductService } from '../../../services/product.service';
 import { ToasterService } from '../../../shared/components/Toaster/toast';
-import { forkJoin, of } from 'rxjs';
-import { MediaService } from '../../../services/media.service';
+import { catchError, forkJoin, map, of } from 'rxjs';
+import { imageFileError, MediaService } from '../../../services/media.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
-import { ProductMedia } from '../../../models/media.model';
+import { Product } from '../../../models/product.model';
+
+/** One image in the form: already saved (media) or newly picked (file). */
+interface ImageItem {
+  previewUrl: string;
+  mediaId?: string;
+  file?: File;
+}
 
 @Component({
   standalone: false,
@@ -26,9 +33,7 @@ export class AddProductComponent implements OnInit {
   isDragOver = false;
   uploadProgress = 0;
   isSubmitMode = false;
-  files: File[] = [];
-  previewUrls: string[] = [];
-  existingMedia: ProductMedia[] = [];
+  images: ImageItem[] = [];
   categories: any[] = [];
   selectedPreviewImage: string | null = null;
 
@@ -36,7 +41,7 @@ export class AddProductComponent implements OnInit {
     private fb: FormBuilder,
     private productService: ProductService,
     private toast: ToasterService,
-    private mediaService: MediaService,
+    protected mediaService: MediaService,
     private router: Router,
     private route: ActivatedRoute,
     private dialog: MatDialog,
@@ -53,7 +58,7 @@ export class AddProductComponent implements OnInit {
       name: ['', [Validators.required, Validators.minLength(3), Validators.maxLength(100)]],
       description: ['', [Validators.required, Validators.maxLength(500)]],
       price: [null, [Validators.required, Validators.min(0.01)]],
-      stockQuantity: [1, [Validators.required, Validators.min(1)]],
+      stockQuantity: [1, [Validators.required, Validators.min(0)]],
       category: ['', [Validators.required]],
     });
   }
@@ -72,9 +77,13 @@ export class AddProductComponent implements OnInit {
       this.productService.getProductById(this.productId).subscribe({
         next: (product) => {
           this.productForm.patchValue(product);
-          this.existingMedia = product.media || [];
-
-          this.previewUrls = this.existingMedia.map((media) => media.imageUrl);
+          this.images = (product.mediaIds || []).map((mediaId) => {
+            const imageItem = { previewUrl: mediaId, mediaId };
+            this.mediaService.buildMediaUrl(mediaId).subscribe((url) => {
+              imageItem.previewUrl = url;
+            });
+            return imageItem;
+          });
         },
         error: () => {
           this.toast.showError('Failed to load product');
@@ -115,22 +124,42 @@ export class AddProductComponent implements OnInit {
     }
   }
 
+  /** Puts the new file in the same position as the old image. */
+  replaceMedia(index: number, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+
+    const error = imageFileError(file);
+    if (error) {
+      this.toast.showError(error);
+      return;
+    }
+    this.images[index] = this.createImage(file);
+  }
+
+  private createImage(file: File): ImageItem {
+    const image: ImageItem = { previewUrl: '', file };
+    const reader = new FileReader();
+    reader.onload = () => {
+      image.previewUrl = reader.result as string;
+    };
+    reader.readAsDataURL(file);
+    return image;
+  }
+
   handleFiles(newFiles: File[]): void {
     const validFiles = newFiles.filter((file) => {
-      // Validate file type
-      if (!file.type.match(/image\/(jpeg|jpg|png)/)) {
-        this.toast.showError(`${file.name} is not a valid image file`);
-        return false;
-      }
-      // Validate file size (2MB)
-      if (file.size > 2 * 1024 * 1024) {
-        this.toast.showError(`${file.name} exceeds 2MB limit`);
+      const error = imageFileError(file);
+      if (error) {
+        this.toast.showError(error);
         return false;
       }
       return true;
     });
 
-    const remainingSlots = this.maxMedia - this.previewUrls.length;
+    const remainingSlots = this.maxMedia - this.images.length;
     const filesToAdd = validFiles.slice(0, remainingSlots);
 
     if (validFiles.length > remainingSlots) {
@@ -139,24 +168,12 @@ export class AddProductComponent implements OnInit {
       );
     }
 
-    filesToAdd.forEach((file) => {
-      this.files.push(file);
-      const reader = new FileReader();
-      reader.onload = () => {
-        this.previewUrls.push(reader.result as string);
-      };
-      reader.readAsDataURL(file);
-    });
+    // Added right away so the order never depends on which preview loads first
+    filesToAdd.forEach((file) => this.images.push(this.createImage(file)));
   }
 
   removeMedia(index: number): void {
-    this.previewUrls.splice(index, 1);
-    if (index < this.existingMedia.length) {
-      this.existingMedia.splice(index, 1);
-    } else {
-      const fileIndex = index - this.existingMedia.length;
-      this.files.splice(fileIndex, 1);
-    }
+    this.images.splice(index, 1);
     this.toast.showInfo('Image removed');
   }
 
@@ -182,42 +199,50 @@ export class AddProductComponent implements OnInit {
       return;
     }
 
-    if (this.previewUrls.length === 0) {
+    if (this.images.length === 0) {
       this.toast.showError('At least one product image is required');
       return;
     }
 
     this.isSubmitting = true;
 
-    // Upload new files first
-    if (this.files.length > 0) {
-      this.uploadProgress = 0;
-      const uploadObservables = this.files.map((file) => this.mediaService.uploadImage(file));
+    // Snapshot, so edits made while uploading cannot mix up the images
+    const images = [...this.images];
+    const newImages = images.filter((image) => !image.mediaId);
 
-      forkJoin(uploadObservables).subscribe({
-        next: (responses: any[]) => {
-          console.log('UPLOAD RESPONSES:', responses);
-          const newMedia = responses.flatMap((res) => res);
-          console.log('MEDIA:', newMedia);
-          const finalMedia = [...this.existingMedia, ...newMedia];
-          this.saveProduct(finalMedia);
-        },
-        error: (err) => {
-          console.error(err);
-          this.isSubmitting = false;
-          this.toast.showError('Failed to upload images');
-        },
-      });
-    } else {
-      // No new files, just save with existing
-      this.saveProduct(this.existingMedia);
+    if (newImages.length === 0) {
+      this.saveProduct(images.map((image) => image.mediaId!));
+      return;
     }
+
+    // Upload new files first, then save every image in the order shown on screen
+    this.uploadProgress = 0;
+    const uploads = newImages.map((image) =>
+      this.mediaService.uploadImage(image.file!).pipe(
+        // Remember it right away: a retry then only sends the images that failed
+        map(([mediaId]) => (image.mediaId = mediaId)),
+        catchError((err) => {
+          console.error(err);
+          return of(null);
+        }),
+      ),
+    );
+    forkJoin(uploads).subscribe(() => {
+      const failed = newImages.filter((image) => !image.mediaId);
+      if (failed.length > 0) {
+        this.isSubmitting = false;
+        const names = failed.map((image) => image.file!.name).join(', ');
+        this.toast.showError(`Could not upload ${names}. Please try again.`);
+        return;
+      }
+      this.saveProduct(images.map((image) => image.mediaId!));
+    });
   }
 
-  saveProduct(media: ProductMedia[]): void {
+  saveProduct(mediaIds: string[]): void {
     const payload = {
       ...this.productForm.value,
-      media: media,
+      mediaIds,
     };
 
     const action$ = this.isEditMode

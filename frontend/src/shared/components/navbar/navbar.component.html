@@ -16,7 +16,7 @@
         <mat-icon>dashboard</mat-icon>
         <span class="btn-text">Dashboard</span>
       </button>
-      <button mat-button routerLink="/add-product" class="nav-btn primary">
+<button mat-button routerLink="/add-product" class="nav-btn primary">
         <mat-icon>add_circle</mat-icon>
         <span class="btn-text">Add Product</span>
       </button>
@@ -30,9 +30,10 @@
 
     <!-- Profile Menu -->
     <button mat-icon-button [matMenuTriggerFor]="menu" class="avatar-btn">
-      <div class="avatar">
+      <div class="avatar" *ngIf="!avatarUrl">
         {{ username?.charAt(0)?.toUpperCase() || 'U' }}
       </div>
+      <img *ngIf="avatarUrl" [src]="avatarUrl" [alt]="username" class="avatar-img">
     </button>
     
     <mat-menu #menu="matMenu" class="profile-menu" xPosition="before">

@@ -22,7 +22,7 @@
             <mat-form-field appearance="outline" class="half-width">
               <mat-label>First Name</mat-label>
               <mat-icon matPrefix class="field-icon">badge</mat-icon>
-              <input matInput formControlName="firstName" placeholder="John">
+              <input matInput maxlength="50" formControlName="firstName" placeholder="John">
               <mat-error *ngIf="registerForm.get('firstName')?.hasError('required')">
                 <mat-icon class="error-icon">error_outline</mat-icon>
                 First name required
@@ -32,7 +32,7 @@
             <mat-form-field appearance="outline" class="half-width">
               <mat-label>Last Name</mat-label>
               <mat-icon matPrefix class="field-icon">badge</mat-icon>
-              <input matInput formControlName="lastName" placeholder="Doe">
+              <input matInput maxlength="50" formControlName="lastName" placeholder="Doe">
               <mat-error *ngIf="registerForm.get('lastName')?.hasError('required')">
                 <mat-icon class="error-icon">error_outline</mat-icon>
                 Last name required
@@ -48,6 +48,14 @@
             <mat-error *ngIf="registerForm.get('username')?.hasError('required')">
               <mat-icon class="error-icon">error_outline</mat-icon>
               Username is required
+            </mat-error>
+            <mat-error *ngIf="registerForm.get('username')?.hasError('minlength') || registerForm.get('username')?.hasError('maxlength')">
+              <mat-icon class="error-icon">error_outline</mat-icon>
+              Username must be between 3 and 20 characters
+            </mat-error>
+            <mat-error *ngIf="registerForm.get('username')?.hasError('pattern')">
+              <mat-icon class="error-icon">error_outline</mat-icon>
+              Username cannot contain &#64;
             </mat-error>
           </mat-form-field>
 

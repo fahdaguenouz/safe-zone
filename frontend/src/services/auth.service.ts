@@ -23,6 +23,7 @@ export class AuthService {
 
   // Call this in LoginComponent after successful login
   setLoggedInUser(user: User): void {
+    this.tokenStorage.saveUser(user);
     this.currentUserSubject.next(user);
   }
 
