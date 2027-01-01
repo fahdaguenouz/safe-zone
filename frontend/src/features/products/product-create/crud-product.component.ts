@@ -87,7 +87,7 @@ export class AddProductComponent implements OnInit {
         },
         error: () => {
           this.toast.showError('Failed to load product');
-          this.router.navigate(['/seller-dashboard']);
+          void this.router.navigate(['/seller-dashboard']);
         },
       });
     }
@@ -252,7 +252,7 @@ export class AddProductComponent implements OnInit {
     action$.subscribe({
       next: () => {
         this.toast.showSuccess(`Product ${this.isEditMode ? 'updated' : 'created'} successfully!`);
-        this.router.navigate(['/seller-dashboard']);
+        void this.router.navigate(['/seller-dashboard']);
       },
       error: (err) => {
         console.error(err);

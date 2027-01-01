@@ -85,6 +85,7 @@
             <mat-icon matPrefix>search</mat-icon>
             <input
               matInput
+              aria-label="Search products"
               [(ngModel)]="searchTerm"
               (input)="filterProducts()"
               placeholder="Search products..."

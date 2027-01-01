@@ -26,13 +26,14 @@
         <div class="form-grid">
           <!-- Product Name -->
           <div class="form-field full-width">
-            <label class="field-label">
+            <label class="field-label" for="product-name">
               Product Name
               <span class="required">*</span>
             </label>
             <mat-form-field appearance="outline" class="custom-field">
               <input
                 matInput
+                id="product-name"
                 formControlName="name"
                 placeholder="Enter product name"
                 maxlength="100"
@@ -49,7 +50,7 @@
 
           <!-- Price -->
           <div class="form-field">
-            <label class="field-label">
+            <label class="field-label" for="product-price">
               Price
               <span class="required">*</span>
             </label>
@@ -58,6 +59,7 @@
               <input
                 matInput
                 type="number"
+                id="product-price"
                 formControlName="price"
                 placeholder="0.00"
                 min="0.01"
@@ -74,7 +76,7 @@
 
           <!-- Stock Quantity -->
           <div class="form-field">
-            <label class="field-label">
+            <label class="field-label" for="product-stockQuantity">
               Stock Quantity
               <span class="required">*</span>
             </label>
@@ -82,6 +84,7 @@
               <input
                 matInput
                 type="number"
+                id="product-stockQuantity"
                 formControlName="stockQuantity"
                 placeholder="0"
                 min="0"
@@ -98,12 +101,12 @@
 
           <!-- Category -->
           <div class="form-field full-width">
-            <label class="field-label">
+            <span class="field-label" id="product-category-label">
               Category
               <span class="required">*</span>
-            </label>
+            </span>
             <mat-form-field appearance="outline" class="custom-field">
-              <mat-select formControlName="category" placeholder="Select a category">
+              <mat-select aria-labelledby="product-category-label" formControlName="category" placeholder="Select a category">
                 <mat-option *ngFor="let cat of categories" [value]="cat.name">
                   {{ cat.name }}
                 </mat-option>
@@ -117,13 +120,14 @@
 
           <!-- Description -->
           <div class="form-field full-width">
-            <label class="field-label">
+            <label class="field-label" for="product-description">
               Description
               <span class="required">*</span>
             </label>
             <mat-form-field appearance="outline" class="custom-field textarea-field">
               <textarea
                 matInput
+                id="product-description"
                 formControlName="description"
                 rows="4"
                 placeholder="Describe your product..."
@@ -164,6 +168,7 @@
           <input
             type="file"
             #fileInput
+            aria-label="Product images"
             (change)="onFileSelected($event)"
             accept="image/jpeg,image/png,image/jpg"
             multiple
@@ -220,6 +225,7 @@
                   <input
                     #replaceInput
                     type="file"
+                    aria-label="Replacement image"
                     accept="image/jpeg,image/png"
                     hidden
                     (change)="replaceMedia(i, $event)"

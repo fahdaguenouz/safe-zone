@@ -53,7 +53,7 @@
                 <mat-icon>email</mat-icon>
               </div>
               <div class="info-content">
-                <label>Email Address</label>
+                <span class="info-label">Email Address</span>
                 <p>{{ user?.email || 'Not provided' }}</p>
               </div>
             </div>
@@ -63,7 +63,7 @@
                 <mat-icon>badge</mat-icon>
               </div>
               <div class="info-content">
-                <label>Full Name</label>
+                <span class="info-label">Full Name</span>
                 <p>{{ (user?.firstName || 'Not set') + ' ' + (user?.lastName || '') }}</p>
               </div>
             </div>
@@ -73,7 +73,7 @@
                 <mat-icon>calendar_today</mat-icon>
               </div>
               <div class="info-content">
-                <label>Member Since</label>
+                <span class="info-label">Member Since</span>
                 <p>{{ user?.createdAt ? (user?.createdAt | date: 'longDate') : 'Unknown' }}</p>
               </div>
             </div>
@@ -83,7 +83,7 @@
                 <mat-icon>inventory_2</mat-icon>
               </div>
               <div class="info-content">
-                <label>Products Listed</label>
+                <span class="info-label">Products Listed</span>
                 <p class="highlight">{{ sellerStats?.productCount || 0 }} items</p>
               </div>
             </div>

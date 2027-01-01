@@ -87,7 +87,7 @@ export class RegisterComponent implements OnInit {
           if (decodedUser) {
             this.authService.setLoggedInUser(decodedUser);
             this.toast.showSuccess('Registration successful! Welcome to Buy 01');
-            this.router.navigate(['/']);
+            void this.router.navigate(['/']);
           }
 
 

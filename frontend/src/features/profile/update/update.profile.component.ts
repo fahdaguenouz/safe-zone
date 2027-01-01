@@ -1,4 +1,4 @@
-import { Component, Inject, OnInit } from '@angular/core';
+import { Component, Inject } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { User } from '../../../models/user.model';
@@ -11,7 +11,7 @@ import { imageFileError, MediaService } from '../../../services/media.service';
   styleUrls: ['./profile-update.component.scss'],
   standalone: false,
 })
-export class ProfileUpdateDialogComponent implements OnInit {
+export class ProfileUpdateDialogComponent {
   updateForm: FormGroup;
   avatarPreview: string | ArrayBuffer | null = null;
   selectedFile: File | null = null;
@@ -40,8 +40,6 @@ export class ProfileUpdateDialogComponent implements OnInit {
       });
     }
   }
-
-  ngOnInit(): void {}
 
   onFileSelected(event: any): void {
     const file = event.target.files[0];

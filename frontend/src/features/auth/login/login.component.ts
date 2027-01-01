@@ -56,7 +56,7 @@ export class LoginComponent implements OnInit {
         if (user) {
           this.authService.setLoggedInUser(user);
           this.toast.showSuccess('Login successful!');
-          this.router.navigate(['/products']);
+          void this.router.navigate(['/products']);
         }
       },
       error: (err) => {
