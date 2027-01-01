@@ -290,7 +290,17 @@ The backend and frontend are analyzed as one project, `buy-01` (see `sonar-proje
 4. Generate a token in **My Account** -> **Security** and save it as `SONAR_TOKEN` in `.env`
 5. Recreate Jenkins with the command above
 
-The pipeline fails before deployment when the Quality Gate fails.
+The pipeline fails before deployment when the Quality Gate fails. The `buy-01` gate adds these overall conditions to the default "Sonar way" conditions on new code: security, reliability and maintainability rated A, and at least 25% coverage.
+
+A scheduled build tests and scans the project every Monday without deploying it.
+
+### Code Review
+
+Changes to `main` go through a pull request that another team member approves.
+
+### Test Reports
+
+Each Jenkins build has a **Test Result** page with the backend (JUnit) and frontend (Karma) tests.
 
 ### Memory Limits
 

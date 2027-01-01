@@ -17,6 +17,7 @@ pipeline {
     triggers {
         githubPush()
         pollSCM('H/5 * * * *')
+        cron('H 12 * * 1')
     }
 
     tools {
@@ -107,6 +108,11 @@ pipeline {
                     sh "sed -i 's#^SF:#SF:frontend/#' coverage/frontend/lcov.info"
                 }
             }
+            post {
+                always {
+                    junit allowEmptyResults: true, testResults: 'frontend/test-results/*.xml'
+                }
+            }
         }
 
         stage('SonarQube: Analysis & Quality Gate') {
@@ -119,6 +125,8 @@ pipeline {
         }
 
         stage('Deploy') {
+            // The weekly scheduled run only tests and scans
+            when { not { triggeredBy 'TimerTrigger' } }
             steps {
                 script {
                     echo "🚀 Starting ${params.DEPLOY_ENV} deployment via Docker Compose..."

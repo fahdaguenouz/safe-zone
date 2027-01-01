@@ -6,7 +6,8 @@ module.exports = function (config) {
       require('karma-jasmine'),
       require('karma-chrome-launcher'),
       require('karma-jasmine-html-reporter'),
-      require('karma-coverage')
+      require('karma-coverage'),
+      require('karma-junit-reporter')
     ],
     client: {
       jasmine: {},
@@ -24,7 +25,13 @@ module.exports = function (config) {
         { type: 'lcovonly', file: 'lcov.info' }
       ]
     },
-    reporters: ['progress', 'kjhtml'],
+    reporters: ['progress', 'kjhtml', 'junit'],
+    junitReporter: {
+      outputDir: require('path').join(__dirname, './test-results'),
+      outputFile: 'junit.xml',
+      useBrowserName: false,
+      suite: 'frontend'
+    },
     browsers: ['ChromeHeadless'],
     customLaunchers: {
       ChromeHeadlessNoSandbox: {
