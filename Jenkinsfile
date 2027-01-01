@@ -27,6 +27,9 @@ pipeline {
     environment {
         COMPOSE_PROJECT_NAME = 'buy01'
         ENV_CREDENTIALS_ID = 'buy01-env'
+        NODE_OPTIONS = '--max-old-space-size=1024'
+        SONAR_SCANNER_JAVA_OPTS = '-Xmx512m'
+        JACOCO = 'org.jacoco:jacoco-maven-plugin:0.8.13'
     }
 
     stages {
@@ -73,7 +76,7 @@ pipeline {
                         echo "🧪 Testing backend/${service}..."
 
                         dir("backend/${service}") {
-                            sh './mvnw test -Dtest="!*ApplicationTests"'
+                            sh './mvnw ${JACOCO}:prepare-agent test ${JACOCO}:report -Dtest="!*ApplicationTests"'
                         }
                     }
                 }
@@ -99,38 +102,18 @@ pipeline {
             steps {
                 dir('frontend') {
                     echo '🧪 Running Angular unit tests...'
-                    sh 'npx ng test --watch=false --browsers=ChromeHeadlessNoSandbox || echo "Frontend unit tests completed with warnings"'
+                    sh 'npx ng test --watch=false --code-coverage --browsers=ChromeHeadlessNoSandbox'
+                    // Karma writes paths relative to frontend/, SonarQube reads them from the repo root
+                    sh "sed -i 's#^SF:#SF:frontend/#' coverage/frontend/lcov.info"
                 }
             }
         }
 
-        stage('Code Analysis') {
+        stage('SonarQube: Analysis & Quality Gate') {
             steps {
-                script {
-                    echo '🔍 Running SonarQube Analysis...'
-                    withSonarQubeEnv('SonarQube') {
-                        def services = ["discovery-server", "api-gateway", "user-service", "product-service", "media-service"]
-                        for (String service : services) {
-                            echo "⚙️ SonarQube Analysis for backend/${service}..."
-                            dir("backend/${service}") {
-                                sh './mvnw sonar:sonar -Dsonar.projectKey=buy01-${service} -Dsonar.projectName="buy01 ${service}"'
-                            }
-                        }
-
-                        echo '📦 SonarQube Analysis for Angular Frontend...'
-                        dir('frontend') {
-                            def scannerHome = tool 'SonarScanner'
-                            sh "${scannerHome}/bin/sonar-scanner -Dsonar.projectKey=buy01-frontend -Dsonar.projectName=\"buy01 Frontend\" -Dsonar.sources=src"
-                        }
-                    }
-                }
-            }
-        }
-
-        stage('Quality Gate') {
-            steps {
-                timeout(time: 1, unit: 'HOURS') {
-                    waitForQualityGate abortPipeline: true
+                withSonarQubeEnv('SonarQube') {
+                    echo '🔍 Analyzing backend and frontend, then waiting for the Quality Gate...'
+                    sh 'sonar-scanner -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600'
                 }
             }
         }
@@ -164,7 +147,11 @@ pipeline {
 
                             sh '''
                                 set +x
-                                docker compose -f docker-compose.app.yml -p "$COMPOSE_PROJECT_NAME" --env-file "$ENV_FILE" up --build -d
+                                # One image at a time: building all of them together exhausts the RAM
+                                for s in discovery-service api-gateway user-service product-service media-service nginx; do
+                                    docker compose -f docker-compose.app.yml -p "$COMPOSE_PROJECT_NAME" --env-file "$ENV_FILE" build "$s"
+                                done
+                                docker compose -f docker-compose.app.yml -p "$COMPOSE_PROJECT_NAME" --env-file "$ENV_FILE" up -d
                             '''
 
                             echo '⏳ Waiting for services to initialize...'

@@ -32,7 +32,7 @@ This repository contains the source code for the **buy-01** e-commerce platform,
 
 ## CI/CD Pipeline Overview
 
-The `Jenkinsfile` defines a fully automated **Declarative Pipeline** with 7 stages that run sequentially from code checkout to production deployment.
+The `Jenkinsfile` defines a fully automated **Declarative Pipeline** with 8 stages that run sequentially from code checkout to production deployment.
 
 ### Pipeline Flow Diagram
 
@@ -239,7 +239,7 @@ docker compose -f docker-compose.app.yml --env-file .env up -d --build
 ```bash
 cd frontend
 npm install
-npx ng serve --ssl --host 0.0.0.0 --port 4200
+NODE_OPTIONS=--max-old-space-size=768 npx ng serve --ssl --host 0.0.0.0 --port 4200
 ```
 
 The frontend will be available at **https://localhost:4200**
@@ -266,38 +266,35 @@ The setup wizard is disabled. Jenkins comes pre-configured with:
 - JDK 21, Node.js 22, Docker CLI, Chromium
 - Blue Ocean, Git, Pipeline, JUnit, NodeJS, Credentials, Dark Theme plugins
 
-### Add Credentials
+### Credentials, SonarQube and Pipeline Job
 
-#### Secret File — Environment Variables (`buy01-env`)
+`jenkins-init/jenkins.yaml` creates all of these when Jenkins starts. The secrets come from `.env`, which is never committed:
 
-1. Go to **Manage Jenkins** -> **Credentials** -> **(global)** -> **+ Add Credentials**
-2. Kind: **Secret file**
-3. File: Upload your `.env` file
-4. ID: `buy01-env`
-5. Description: `Buy01 Environment File`
+| Jenkins item | Source in `.env` |
+|---|---|
+| Credential `buy01-env` | the whole `.env` file |
+| Credential `discord-webhook-url` | `DISCORD_WEBHOOK_URL` |
+| Credential `sonar-token` | `SONAR_TOKEN` |
+| SonarQube server `SonarQube` | uses `sonar-token` |
+| Job `buy01-pipeline` | this repository, branch `main` |
 
-#### Secret Text — Discord Webhook (`discord-webhook-url`)
+After changing `.env`, run `docker compose up -d --force-recreate jenkins`.
 
-1. Go to **Manage Jenkins** -> **Credentials** -> **(global)** -> **+ Add Credentials**
-2. Kind: **Secret text**
-3. Secret: Paste your Discord webhook URL
-4. ID: `discord-webhook-url`
-5. Description: `Discord Webhook URL`
+### Set Up SonarQube
 
-### Create the Pipeline Job
+The backend and frontend are analyzed as one project, `buy-01` (see `sonar-project.properties`).
 
-1. Go to **Dashboard** -> **New Item**
-2. Name: `buy01-pipeline`, Type: **Pipeline** -> OK
-3. Under **Build Triggers**:
-   - Check **GitHub hook trigger for GITScm polling**
-   - Check **Poll SCM**, schedule: `H/5 * * * *`
-4. Under **Pipeline**:
-   - Definition: **Pipeline script from SCM**
-   - SCM: **Git**
-   - Repository URL: `https://github.com/fahdaguenouz/mr-jenk.git`
-   - Branch: `*/main`
-   - Script Path: `Jenkinsfile`
-5. Click **Save**
+1. Open http://localhost:9000 and log in
+2. Create a **local project** with the key `buy-01`
+3. Set the project to **Private** (Project Settings -> Permissions)
+4. Generate a token in **My Account** -> **Security** and save it as `SONAR_TOKEN` in `.env`
+5. Recreate Jenkins with the command above
+
+The pipeline fails before deployment when the Quality Gate fails.
+
+### Memory Limits
+
+Every container has a `mem_limit`, and Jenkins builds the Docker images one at a time. Containers do not start at boot, so start them with `docker compose up -d` and the command from step 5.
 
 ### Set Up GitHub Webhook
 

@@ -1,27 +1,38 @@
-version: '3.8'
-
 services:
   jenkins:
     build: .
     container_name: jenkins-lts
-    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 4
+    restart: on-failure:3
     ports:
       - "9090:8080"
       - "50000:50000"
     environment:
+      - JAVA_OPTS=-Djenkins.install.runSetupWizard=false -Xmx512m
+      - MAVEN_OPTS=-Xmx512m
       - JENKINS_OPTS=
+    secrets:
+      - app_env
+      - source: discord_webhook_url
+        uid: "1000"
+        mode: 0400
+      - source: sonar_token
+        uid: "1000"
+        mode: 0400
     group_add:
       - "967"
     volumes:
       - jenkins_home:/var/jenkins_home
-      - /var/run/docker.sock:/var/run/docker.sock
+      - /var/run/docker.sock:/run/docker.sock
     networks:
       - jenkins-net
 
   sonar-db:
     image: postgres:15
     container_name: sonar-db
-    restart: unless-stopped
+    mem_limit: 256m
+    restart: on-failure:3
     environment:
       - POSTGRES_USER=sonar
       - POSTGRES_PASSWORD=sonar
@@ -32,14 +43,19 @@ services:
       - jenkins-net
 
   sonarqube:
-    image: sonarqube:lts-community
+    image: sonarqube:26.12.0.136340-community
     container_name: sonarqube
-    restart: unless-stopped
+    mem_limit: 2g
+    cpus: 3
+    restart: on-failure:3
     depends_on:
       - sonar-db
     ports:
       - "9000:9000"
     environment:
+      - SONAR_WEB_JAVAOPTS=-Xmx384m -Xms128m
+      - SONAR_CE_JAVAOPTS=-Xmx512m -Xms128m
+      - SONAR_SEARCH_JAVAOPTS=-Xmx512m -Xms512m
       - SONAR_JDBC_URL=jdbc:postgresql://sonar-db:5432/sonarqube
       - SONAR_JDBC_USERNAME=sonar
       - SONAR_JDBC_PASSWORD=sonar
@@ -49,6 +65,14 @@ services:
       - sonarqube_logs:/opt/sonarqube/logs
     networks:
       - jenkins-net
+
+secrets:
+  app_env:
+    file: .env
+  discord_webhook_url:
+    environment: DISCORD_WEBHOOK_URL
+  sonar_token:
+    environment: SONAR_TOKEN
 
 volumes:
   jenkins_home:

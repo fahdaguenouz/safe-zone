@@ -1,0 +1,46 @@
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - file:
+              scope: GLOBAL
+              id: buy01-env
+              description: Buy01 Environment File
+              fileName: env
+              secretBytes: "${readFileBase64:/run/secrets/app_env}"
+          - string:
+              scope: GLOBAL
+              id: discord-webhook-url
+              description: Discord Webhook URL
+              secret: "${discord_webhook_url:-}"
+          - string:
+              scope: GLOBAL
+              id: sonar-token
+              description: SonarQube analysis token
+              secret: "${sonar_token:-}"
+
+unclassified:
+  sonarGlobalConfiguration:
+    buildWrapperEnabled: true
+    installations:
+      - name: SonarQube
+        serverUrl: http://sonarqube:9000
+        credentialsId: sonar-token
+
+jobs:
+  - script: |
+      pipelineJob('buy01-pipeline') {
+        definition {
+          cpsScm {
+            scm {
+              git {
+                remote { url('https://github.com/fahdaguenouz/SafeZone.git') }
+                branch('*/main')
+                extensions { cleanBeforeCheckout() }
+              }
+            }
+            scriptPath('Jenkinsfile')
+            lightweight(false)
+          }
+        }
+      }

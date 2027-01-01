@@ -7,7 +7,9 @@ services:
   # ==========================================
   mongodb:
     image: mongo:6.0
+    command: ["--wiredTigerCacheSizeGB", "0.25"]
     container_name: buy01-mongodb
+    mem_limit: 512m
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
       interval: 10s
@@ -28,6 +30,7 @@ services:
   zookeeper:
     image: confluentinc/cp-zookeeper:7.5.0
     container_name: buy01-zookeeper
+    mem_limit: 256m
     healthcheck:
       test: ["CMD", "bash", "-c", "</dev/tcp/localhost/2181"]
       interval: 10s
@@ -35,6 +38,7 @@ services:
       retries: 5
       start_period: 30s
     environment:
+      KAFKA_HEAP_OPTS: "-Xms64m -Xmx128m"
       ZOOKEEPER_CLIENT_PORT: 2181
       ZOOKEEPER_TICK_TIME: 2000
     networks:
@@ -46,6 +50,7 @@ services:
   kafka:
     image: confluentinc/cp-kafka:7.5.0
     container_name: buy01-kafka
+    mem_limit: 640m
     healthcheck:
       test: ["CMD", "bash", "-c", "</dev/tcp/localhost/9092"]
       interval: 10s
@@ -56,6 +61,7 @@ services:
       zookeeper:
         condition: service_healthy
     environment:
+      KAFKA_HEAP_OPTS: "-Xms128m -Xmx320m"
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9092
@@ -72,14 +78,16 @@ services:
       additional_contexts:
         jwt-common: ./backend/jwt-common
     container_name: buy01-product-service
+    mem_limit: 448m
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8088/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 60s
-    restart: unless-stopped
+    restart: on-failure:3
     environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC"
       SPRING_DATA_MONGODB_HOST: mongodb
       SPRING_DATA_MONGODB_DATABASE: product_db
       SPRING_DATA_MONGODB_AUTHENTICATIONDATABASE: admin
@@ -104,14 +112,16 @@ services:
       additional_contexts:
         jwt-common: ./backend/jwt-common
     container_name: buy01-user-service
+    mem_limit: 448m
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8081/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 60s
-    restart: unless-stopped
+    restart: on-failure:3
     environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC"
       SPRING_DATA_MONGODB_HOST: mongodb
       SPRING_DATA_MONGODB_DATABASE: user_db
       SPRING_DATA_MONGODB_AUTHENTICATIONDATABASE: admin
@@ -137,14 +147,16 @@ services:
       additional_contexts:
         jwt-common: ./backend/jwt-common
     container_name: buy01-media-service
+    mem_limit: 448m
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8083/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 60s
-    restart: unless-stopped
+    restart: on-failure:3
     environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC"
       SPRING_DATA_MONGODB_HOST: mongodb
       SPRING_DATA_MONGODB_DATABASE: media_db
       MEDIA_PENDING_TTL: ${MEDIA_PENDING_TTL:-24h}
@@ -169,14 +181,16 @@ services:
   discovery-service:
     build: ./backend/discovery-server
     container_name: buy01-discovery-service
+    mem_limit: 448m
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8761/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 60s
-    restart: unless-stopped
+    restart: on-failure:3
     environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
     networks:
       - buy01-network
@@ -187,14 +201,16 @@ services:
       additional_contexts:
         jwt-common: ./backend/jwt-common
     container_name: buy01-api-gateway-service
+    mem_limit: 448m
     healthcheck:
       test: ["CMD", "curl", "-fs", "http://localhost:8080/actuator/health"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 60s
-    restart: unless-stopped
+    restart: on-failure:3
     environment:
+      JAVA_TOOL_OPTIONS: "-Xmx192m -XX:MaxMetaspaceSize=160m -XX:+UseSerialGC"
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
       JWT_PUBLIC_KEY: ${JWT_PUBLIC_KEY}
     depends_on:
@@ -207,7 +223,8 @@ services:
       context: .
       dockerfile: Dockerfile.nginx
     container_name: buy01-nginx
-    restart: unless-stopped
+    mem_limit: 64m
+    restart: on-failure:3
     ports:
       - "443:443"
     depends_on:
