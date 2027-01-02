@@ -173,6 +173,9 @@ pipeline {
                                 docker ps --format '{{.Names}}' | grep '^buy01-media-service$'
                                 docker ps --format '{{.Names}}' | grep '^buy01-mongodb$'
                                 docker ps --format '{{.Names}}' | grep '^buy01-kafka$'
+                                docker ps --format '{{.Names}}' | grep '^buy01-nginx$'
+                                # The frontend must really answer, not only have a running container
+                                docker exec buy01-nginx curl -fsSk https://localhost:4200/ | grep -q '<app-root'
                             '''
 
                             echo '✅ Deployment Successful and Healthy!'
