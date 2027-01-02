@@ -124,7 +124,7 @@ The `Jenkinsfile` defines a fully automated **Declarative Pipeline** with 8 stag
 
 **What it does:** Deploys the entire application stack using Docker Compose, then verifies all services are running.
 
-**Why:** This is the final goal — deliver the working application to production. The deploy stage uses the same `docker-compose.app.yml` that defines the full stack (MongoDB, Kafka, Zookeeper, all microservices, Nginx).
+**Why:** This is the final goal — deliver the working application to production. The deploy stage uses the same `docker-compose.app.yml` that defines the full stack (MongoDB, Kafka, Zookeeper, all microservices, Nginx). Nginx serves the Angular app built in stage 5 at **https://localhost:4200** and the API at **https://localhost**.
 
 **How it works step by step:**
 
@@ -133,7 +133,7 @@ The `Jenkinsfile` defines a fully automated **Declarative Pipeline** with 8 stag
 3. **Optional cache clear** — If the `CLEAR_CACHE` parameter is enabled, prunes Docker images and build cache
 4. **Deploy** — Runs `docker compose up --build -d` to build and start all containers
 5. **Wait** — Pauses 30 seconds for services to initialize
-6. **Health check** — Verifies that all 7 critical containers are running (discovery, gateway, user, product, media, mongodb, kafka)
+6. **Health check** — Verifies that all 8 critical containers are running (discovery, gateway, user, product, media, mongodb, kafka, nginx) and that the frontend page loads
 7. **Rollback on failure** — If any step fails, runs `docker compose down` to tear down the broken deployment and marks the build as failed
 
 ---
@@ -230,19 +230,21 @@ Jenkins will be available at **http://localhost:9090**
 
 ### 5. Start the Application
 
-```bash
-docker compose -f docker-compose.app.yml --env-file .env up -d --build
-```
-
-### 6. Start the Frontend (Development)
+Build the frontend first, because Nginx serves the built files:
 
 ```bash
-cd frontend
-npm install
-NODE_OPTIONS=--max-old-space-size=768 npx ng serve --ssl --host 0.0.0.0 --port 4200
+(cd frontend && npm install && npm run build)
+docker compose -f docker-compose.app.yml -p buy01 --env-file .env up -d --build
 ```
 
-The frontend will be available at **https://localhost:4200**
+The frontend is available at **https://localhost:4200** and the API at **https://localhost**.
+
+### 6. Update the Frontend After a Change
+
+```bash
+(cd frontend && npm run build)
+docker compose -f docker-compose.app.yml -p buy01 --env-file .env up -d --build --no-deps nginx
+```
 
 ### 7. Expose Jenkins with ngrok (for GitHub Webhooks)
 
